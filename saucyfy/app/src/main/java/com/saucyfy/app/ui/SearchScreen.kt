@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -36,6 +37,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -43,6 +48,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.saucyfy.app.PickViewModel
 import com.saucyfy.app.UiState
 import com.saucyfy.app.data.Detail
 import com.saucyfy.app.data.LibraryItem
@@ -67,8 +75,23 @@ fun SearchScreen(
     val focus = LocalFocusManager.current
     val sugg = ui.suggestion
     val corrected = ui.corrected
+    val pvm: PickViewModel = viewModel()
+    var picking by remember { mutableStateOf(false) }
     val filters: List<Pair<String, MediaType?>> =
         listOf<Pair<String, MediaType?>>("All" to null) + MediaType.entries.map { it.plural to it }
+
+    if (picking) {
+        RandomSheet(
+            pvm = pvm,
+            library = ui.library,
+            onOpen = {
+                picking = false
+                onOpen(it)
+            },
+            onQuickSave = onQuickSave,
+            onDismiss = { picking = false }
+        )
+    }
 
     Column(modifier) {
         Text(
@@ -109,7 +132,7 @@ fun SearchScreen(
         }
 
         when {
-            ui.query.isBlank() -> Discover(ui, onOpen)
+            ui.query.isBlank() -> Discover(ui, onOpen, onRandom = { picking = true })
             ui.results.isEmpty() && ui.searching ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             ui.results.isEmpty() && sugg != null -> EmptyState(
@@ -147,7 +170,7 @@ fun SearchScreen(
 }
 
 @Composable
-private fun Discover(ui: UiState, onOpen: (Detail) -> Unit) {
+private fun Discover(ui: UiState, onOpen: (Detail) -> Unit, onRandom: () -> Unit) {
     val f = ui.filter
     val popular = ui.trending.filter { f == null || it.type == f }
     val anime = if (f == null || f == MediaType.ANIME) ui.topAnime else emptyList()
@@ -155,6 +178,30 @@ private fun Discover(ui: UiState, onOpen: (Detail) -> Unit) {
     val tracks = if (f == null || f == MediaType.MUSIC) ui.topTracks else emptyList()
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        // random pick from the top-rated charts
+        Surface(
+            onClick = onRandom,
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+        ) {
+            Row(
+                Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text("\uD83C\uDFB2", fontSize = 32.sp)
+                Column(Modifier.weight(1f)) {
+                    Text("Surprise me", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Can't decide? Get a random movie, anime or manga from the top-rated charts.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+            }
+        }
         if (popular.isNotEmpty()) PosterRow("Popular now", popular, onOpen)
         if (anime.isNotEmpty()) PosterRow("Top airing anime", anime, onOpen)
         if (manga.isNotEmpty()) PosterRow("Top manga", manga, onOpen)
