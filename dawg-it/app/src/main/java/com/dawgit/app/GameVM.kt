@@ -53,9 +53,17 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- navigation ----------
-    fun go(r: Route) { if (route != r) nav = nav + r }
-    fun back() { if (nav.size > 1) nav = nav.dropLast(1) }
-    private fun reset(r: Route) { nav = listOf(r) }
+    fun go(r: Route) {
+        if (route != r) nav = nav + r
+    }
+
+    fun back() {
+        if (nav.size > 1) nav = nav.dropLast(1)
+    }
+
+    private fun reset(r: Route) {
+        nav = listOf(r)
+    }
 
     // ---------- helpers ----------
     private suspend fun <T> io(f: () -> T): T = withContext(Dispatchers.IO) { f() }
@@ -79,14 +87,28 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- boot / auth ----------
+    private fun refreshIfExpired() {
+        try {
+            if (System.currentTimeMillis() > Api.expiresAt) {
+                Api.refreshSession()
+            }
+        } catch (e: Exception) {
+            // offline: keep the stored session and try again later
+        }
+    }
+
     private fun boot() {
         viewModelScope.launch {
             delay(700)
-            if (!Api.signedIn) { reset(Route.Login); return@launch }
-            io {
-                try { if (System.currentTimeMillis() > Api.expiresAt) Api.refreshSession() } catch (e: Exception) { }
+            if (!Api.signedIn) {
+                reset(Route.Login)
+                return@launch
             }
-            if (!Api.signedIn) { reset(Route.Login); return@launch }
+            io { refreshIfExpired() }
+            if (!Api.signedIn) {
+                reset(Route.Login)
+                return@launch
+            }
             afterLogin()
         }
     }
@@ -96,7 +118,9 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
             loadProfileNow()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) { }
+        } catch (e: Exception) {
+            // profile will be retried from the Home screen
+        }
         val saved = prefs.getString("room", "") ?: ""
         if (saved.isNotEmpty()) {
             try {
@@ -111,11 +135,23 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
         startPolling()
     }
 
-    fun guest() = call { io { Api.guest() }; afterLogin() }
-    fun signIn(mail: String, pw: String) = call { io { Api.signIn(mail.trim(), pw) }; afterLogin() }
+    fun guest() = call {
+        io { Api.guest() }
+        afterLogin()
+    }
+
+    fun signIn(mail: String, pw: String) = call {
+        io { Api.signIn(mail.trim(), pw) }
+        afterLogin()
+    }
+
     fun signUp(mail: String, pw: String) = call {
         val ok = io { Api.signUp(mail.trim(), pw) }
-        if (ok) afterLogin() else toast = "Check your email to confirm, then sign in."
+        if (ok) {
+            afterLogin()
+        } else {
+            toast = "Check your email to confirm, then sign in."
+        }
     }
 
     fun link(mail: String, pw: String) = call {
@@ -125,10 +161,18 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun signOut() = call {
-        try { room?.let { io { Api.rpc("dg_leave_room", JSONObject().put("p_code", it.code)) } } } catch (e: Exception) { }
+        val c = room?.code
+        if (c != null) {
+            try {
+                io { Api.rpc("dg_leave_room", JSONObject().put("p_code", c)) }
+            } catch (e: Exception) {
+                // ignore: signing out anyway
+            }
+        }
         Api.signOutLocal()
         dropRoom(null)
-        prof = null; stats = null
+        prof = null
+        stats = null
         reset(Route.Login)
     }
 
@@ -144,8 +188,12 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: ApiError) {
-                        if (e.code.contains("not_in_room") || e.code.contains("room_not_found")) dropRoom("You are no longer in that room.")
-                    } catch (e: Exception) { }
+                        if (e.code.contains("not_in_room") || e.code.contains("room_not_found")) {
+                            dropRoom("You are no longer in that room.")
+                        }
+                    } catch (e: Exception) {
+                        // transient network error: next tick retries
+                    }
                 }
                 delay(pollDelay())
             }
@@ -158,8 +206,9 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
     }
 
     private fun applyState(j: JSONObject) {
-        val (s, off) = parseState(j)
-        offsetMs = off
+        val parsed = parseState(j)
+        val s = parsed.first
+        offsetMs = parsed.second
         val old = room
         if (old == null || old != s) room = s
         prefs.edit().putString("room", s.code).apply()
@@ -168,6 +217,7 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
                 "drawing" -> Notifier.show(app, "DAWG IT", "Round ${s.roundNo} is starting - go draw!")
                 "voting" -> Notifier.show(app, "DAWG IT", "Voting has begun!")
                 "results" -> Notifier.show(app, "DAWG IT", "Results are in!")
+                else -> {}
             }
         }
     }
@@ -179,8 +229,10 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- room actions ----------
-    private fun roomCall(fn: String, args: JSONObject) = call {
-        applyState(io { JSONObject(Api.rpc(fn, args)) })
+    private fun roomCall(fn: String, args: JSONObject) {
+        call {
+            applyState(io { JSONObject(Api.rpc(fn, args)) })
+        }
     }
 
     fun createRoom(c: RoomCfg) = call {
@@ -199,25 +251,40 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
 
     fun leave() = call {
         val c = room?.code
-        if (c != null) io { Api.rpc("dg_leave_room", JSONObject().put("p_code", c)) }
+        if (c != null) {
+            io { Api.rpc("dg_leave_room", JSONObject().put("p_code", c)) }
+        }
         dropRoom(null)
     }
 
-    fun kick(userId: String) { room?.let { roomCall("dg_kick", JSONObject().put("p_code", it.code).put("p_user", userId)) } }
-
-    fun saveSettings(c: RoomCfg) {
-        room?.let {
-            roomCall(
-                "dg_update_settings",
-                JSONObject().put("p_code", it.code).put("p_mode", c.mode).put("p_draw_seconds", c.secs)
-                    .put("p_max_players", c.maxP).put("p_total_rounds", c.rounds)
-            )
-        }
+    fun kick(userId: String) {
+        val code = room?.code ?: return
+        roomCall("dg_kick", JSONObject().put("p_code", code).put("p_user", userId))
     }
 
-    fun startGame() { room?.let { roomCall("dg_start_game", JSONObject().put("p_code", it.code)) } }
-    fun nextRound() { room?.let { roomCall("dg_next_round", JSONObject().put("p_code", it.code)) } }
-    fun resetRoom() { room?.let { roomCall("dg_reset_room", JSONObject().put("p_code", it.code)) } }
+    fun saveSettings(c: RoomCfg) {
+        val code = room?.code ?: return
+        roomCall(
+            "dg_update_settings",
+            JSONObject().put("p_code", code).put("p_mode", c.mode).put("p_draw_seconds", c.secs)
+                .put("p_max_players", c.maxP).put("p_total_rounds", c.rounds)
+        )
+    }
+
+    fun startGame() {
+        val code = room?.code ?: return
+        roomCall("dg_start_game", JSONObject().put("p_code", code))
+    }
+
+    fun nextRound() {
+        val code = room?.code ?: return
+        roomCall("dg_next_round", JSONObject().put("p_code", code))
+    }
+
+    fun resetRoom() {
+        val code = room?.code ?: return
+        roomCall("dg_reset_room", JSONObject().put("p_code", code))
+    }
 
     fun submitVotes(r: Map<String, Int>) {
         val code = room?.code ?: return
@@ -246,16 +313,19 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: ApiError) {
-                    if (e.code.contains("already_submitted")) { done = true; break }
-                    if (listOf("drawing_empty", "time_up", "not_drawing", "no_drawing").any { e.code.contains(it) }) {
-                        toast = friendly(e.code); break
+                    if (e.code.contains("already_submitted")) {
+                        done = true
+                    } else if (listOf("drawing_empty", "time_up", "not_drawing", "no_drawing").any { e.code.contains(it) }) {
+                        toast = friendly(e.code)
+                        attempt = 99
+                    } else {
+                        delay(1200)
                     }
-                    delay(1200)
                 } catch (e: Exception) {
                     delay(1200)
                 }
             }
-            if (!done && attempt >= 4) toast = "Upload failed. Tap Submit to retry."
+            if (!done && attempt == 4) toast = "Upload failed. Tap Submit to retry."
             if (done) clearDrafts(app)
             submitting = false
         }
@@ -279,7 +349,10 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
 
     fun updateUsername(name: String) = call {
         val n = name.trim().lowercase()
-        if (!Regex("^[a-z0-9_]{3,20}$").matches(n)) { toast = "3-20 letters, numbers or _"; return@call }
+        if (!Regex("^[a-z0-9_]{3,20}$").matches(n)) {
+            toast = "3-20 letters, numbers or _"
+            return@call
+        }
         io { Api.rest("PATCH", "profiles?id=eq.${Api.uid}", JSONObject().put("username", n)) }
         toast = "Username updated"
         loadProfileNow()
@@ -290,22 +363,27 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
         loadProfileNow()
     }
 
+    private fun makeAvatarJpeg(uri: Uri): ByteArray {
+        val cr = app.contentResolver
+        val bounds = BitmapFactory.Options()
+        bounds.inJustDecodeBounds = true
+        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
+        val opts = BitmapFactory.Options()
+        opts.inSampleSize = sample
+        val src = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            ?: throw ApiError("Could not read that image")
+        val side = minOf(src.width, src.height)
+        val sq = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
+        val small = Bitmap.createScaledBitmap(sq, 256, 256, true)
+        val o = ByteArrayOutputStream()
+        small.compress(Bitmap.CompressFormat.JPEG, 82, o)
+        return o.toByteArray()
+    }
+
     fun uploadAvatar(uri: Uri) = call {
-        val bytes = io {
-            val cr = app.contentResolver
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sample = 1
-            while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
-            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-            val src = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: throw ApiError("Could not read that image")
-            val side = minOf(src.width, src.height)
-            val sq = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
-            val small = Bitmap.createScaledBitmap(sq, 256, 256, true)
-            val o = ByteArrayOutputStream()
-            small.compress(Bitmap.CompressFormat.JPEG, 82, o)
-            o.toByteArray()
-        }
+        val bytes = io { makeAvatarJpeg(uri) }
         io { Api.upload("avatars", "${Api.uid}/avatar.jpg", bytes, "image/jpeg", true) }
         io { Api.rest("PATCH", "profiles?id=eq.${Api.uid}", JSONObject().put("avatar_url", Api.publicAvatarUrl(Api.uid))) }
         loadProfileNow()
@@ -314,21 +392,40 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
     // ---------- leaderboard / friends ----------
     fun loadLb() = call(false, true) {
         val a = io { JSONArray(Api.rpc("dg_leaderboard", JSONObject().put("p_limit", 50))) }
-        lb = a.mapObjs { LbRow(it.optInt("rank"), it.getString("user_id"), it.s("username") ?: "player", it.s("avatar_url"), it.optInt("games_played"), it.optInt("wins"), it.optInt("total_points"), it.optInt("best_score")) }
+        lb = a.mapObjs {
+            LbRow(
+                it.optInt("rank"), it.getString("user_id"), it.s("username") ?: "player", it.s("avatar_url"),
+                it.optInt("games_played"), it.optInt("wins"), it.optInt("total_points"), it.optInt("best_score")
+            )
+        }
     }
 
     fun loadFriends() = call(false, true) {
         val a = io { JSONArray(Api.rpc("dg_friends")) }
-        friends = a.mapObjs { Friend(it.getString("friendship_id"), it.getString("user_id"), it.s("username") ?: "player", it.s("avatar_url"), it.getString("relation"), it.optBoolean("online"), it.s("room_code")) }
+        friends = a.mapObjs {
+            Friend(
+                it.getString("friendship_id"), it.getString("user_id"), it.s("username") ?: "player", it.s("avatar_url"),
+                it.getString("relation"), it.optBoolean("online"), it.s("room_code")
+            )
+        }
     }
 
     fun addFriend(username: String) = call {
         val u = username.trim().lowercase().removePrefix("@")
-        if (!Regex("^[a-z0-9_]{3,20}$").matches(u)) { toast = "No player with that username."; return@call }
+        if (!Regex("^[a-z0-9_]{3,20}$").matches(u)) {
+            toast = "No player with that username."
+            return@call
+        }
         val a = io { JSONArray(Api.rest("GET", "profiles?username=eq.$u&select=id")) }
-        if (a.length() == 0) { toast = "No player with that username."; return@call }
+        if (a.length() == 0) {
+            toast = "No player with that username."
+            return@call
+        }
         val id = a.getJSONObject(0).getString("id")
-        if (id == Api.uid) { toast = "That's you!"; return@call }
+        if (id == Api.uid) {
+            toast = "That's you!"
+            return@call
+        }
         io { Api.rest("POST", "friendships", JSONObject().put("addressee", id)) }
         toast = "Friend request sent"
         loadFriends()
@@ -344,7 +441,9 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
         loadFriends()
     }
 
-    fun ping() = call(false, true) { io { Api.rpc("dg_ping") } }
+    fun ping() = call(false, true) {
+        io { Api.rpc("dg_ping") }
+    }
 
     // ---------- admin: inspiration images ----------
     fun loadImages() = call(false, true) {
@@ -371,7 +470,18 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- settings ----------
-    fun setTheme(m: Int) { themeMode = m; prefs.edit().putInt("theme", m).apply() }
-    fun setNotif(b: Boolean) { notif = b; prefs.edit().putBoolean("notif", b).apply() }
-    fun setSaver(b: Boolean) { saver = b; prefs.edit().putBoolean("saver", b).apply() }
+    fun setTheme(m: Int) {
+        themeMode = m
+        prefs.edit().putInt("theme", m).apply()
+    }
+
+    fun setNotif(b: Boolean) {
+        notif = b
+        prefs.edit().putBoolean("notif", b).apply()
+    }
+
+    fun setSaver(b: Boolean) {
+        saver = b
+        prefs.edit().putBoolean("saver", b).apply()
+    }
 }
