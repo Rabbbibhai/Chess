@@ -5,7 +5,9 @@ on:
   push:
     branches: [dawg-it, main]
     paths:
-      - "dawg-it/**"
+      - "dawg-it/app/**"
+      - "dawg-it/*.kts"
+      - "dawg-it/gradle.properties"
       - ".github/workflows/dawg-android.yml"
 
 permissions:
@@ -49,7 +51,21 @@ jobs:
 
       - name: Build release APK
         working-directory: dawg-it
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee ../build.log
+
+      - name: Save build errors to the repo (only when the build fails)
+        if: failure()
+        run: |
+          { grep -E "^e: |error:|What went wrong|Execution failed|Caused by|FAILED" -A4 build.log | head -200; } > dawg-it/build-error.txt || true
+          [ -s dawg-it/build-error.txt ] || tail -80 build.log > dawg-it/build-error.txt
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add dawg-it/build-error.txt
+          git commit -m "DAWG IT: build error log [skip ci]" || true
+          git pull --rebase || true
+          git push || true
 
       - name: Rename APK
         run: cp dawg-it/app/build/outputs/apk/release/app-release.apk DawgIt-${{ github.run_number }}.apk
