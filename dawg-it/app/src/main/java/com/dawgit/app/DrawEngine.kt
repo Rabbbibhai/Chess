@@ -63,18 +63,58 @@ class DrawState {
     var offset by mutableStateOf(Offset.Zero)
     private var live: ArrayList<Float>? = null
 
-    fun begin(x: Float, y: Float) { live = arrayListOf(x, y); liveVersion++ }
-    fun add(x: Float, y: Float) { live?.let { it.add(x); it.add(y) }; liveVersion++ }
-    fun end() {
-        live?.let { ops.add(StrokeOp(color, width / 1000f, eraser, it.toList())); redoStack.clear() }
-        live = null; liveVersion++
+    fun begin(x: Float, y: Float) {
+        live = arrayListOf(x, y)
+        liveVersion++
     }
-    fun cancel() { live = null; liveVersion++ }
-    fun undo() { if (ops.isNotEmpty()) redoStack.add(ops.removeAt(ops.lastIndex)) }
-    fun redo() { if (redoStack.isNotEmpty()) ops.add(redoStack.removeAt(redoStack.lastIndex)) }
-    fun fill(c: Int) { ops.add(FillOp(c)); redoStack.clear() }
-    fun clear() { ops.add(ClearOp); redoStack.clear() }
-    fun resetView() { scale = 1f; offset = Offset.Zero }
+
+    fun add(x: Float, y: Float) {
+        val l = live
+        if (l != null) {
+            l.add(x)
+            l.add(y)
+        }
+        liveVersion++
+    }
+
+    fun end() {
+        val l = live
+        if (l != null) {
+            ops.add(StrokeOp(color, width / 1000f, eraser, l.toList()))
+            redoStack.clear()
+        }
+        live = null
+        liveVersion++
+    }
+
+    fun cancel() {
+        live = null
+        liveVersion++
+    }
+
+    fun undo() {
+        if (ops.isNotEmpty()) redoStack.add(ops.removeAt(ops.lastIndex))
+    }
+
+    fun redo() {
+        if (redoStack.isNotEmpty()) ops.add(redoStack.removeAt(redoStack.lastIndex))
+    }
+
+    fun fill(c: Int) {
+        ops.add(FillOp(c))
+        redoStack.clear()
+    }
+
+    fun clear() {
+        ops.add(ClearOp)
+        redoStack.clear()
+    }
+
+    fun resetView() {
+        scale = 1f
+        offset = Offset.Zero
+    }
+
     fun liveSnapshot(): List<Float>? = live?.toList()
 
     fun visible(): List<Op> {
@@ -83,18 +123,22 @@ class DrawState {
         return if (i >= 0) all.subList(i + 1, all.size) else all
     }
 
-    fun background(): Int = (visible().lastOrNull { it is FillOp } as FillOp?)?.color ?: WHITE
+    fun background(): Int {
+        val f = visible().lastOrNull { it is FillOp }
+        return if (f is FillOp) f.color else WHITE
+    }
 
     fun toJson(): String {
         val arr = JSONArray()
         for (op in ops.toList()) {
             when (op) {
                 is StrokeOp -> {
-                    val p = JSONArray(); op.pts.forEach { p.put(it.toDouble()) }
+                    val p = JSONArray()
+                    op.pts.forEach { p.put(it.toDouble()) }
                     arr.put(JSONObject().put("t", "s").put("c", op.color).put("w", op.width.toDouble()).put("e", op.eraser).put("p", p))
                 }
                 is FillOp -> arr.put(JSONObject().put("t", "f").put("c", op.color))
-                ClearOp -> arr.put(JSONObject().put("t", "c"))
+                is ClearOp -> arr.put(JSONObject().put("t", "c"))
             }
         }
         return arr.toString()
@@ -103,7 +147,8 @@ class DrawState {
     fun load(json: String) {
         try {
             val arr = JSONArray(json)
-            ops.clear(); redoStack.clear()
+            ops.clear()
+            redoStack.clear()
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 when (o.getString("t")) {
@@ -146,8 +191,10 @@ private fun DrawScope.drawStroke(pts: List<Float>, color: Int, w: Float, eraser:
     p.moveTo(pts[0] * s, pts[1] * s)
     var i = 2
     while (i + 1 < pts.size) {
-        val x = pts[i] * s; val y = pts[i + 1] * s
-        val px = pts[i - 2] * s; val py = pts[i - 1] * s
+        val x = pts[i] * s
+        val y = pts[i + 1] * s
+        val px = pts[i - 2] * s
+        val py = pts[i - 1] * s
         p.quadraticBezierTo(px, py, (px + x) / 2f, (py + y) / 2f)
         i += 2
     }
@@ -172,14 +219,17 @@ fun DrawingBoard(ds: DrawState, modifier: Modifier = Modifier) {
                     }
                     val down = awaitFirstDown()
                     var multi = false
-                    val (x0, y0) = norm(down.position)
-                    ds.begin(x0, y0)
+                    val start = norm(down.position)
+                    ds.begin(start.first, start.second)
                     down.consume()
                     do {
                         val ev = awaitPointerEvent()
                         val pressed = ev.changes.count { it.pressed }
                         if (pressed >= 2) {
-                            if (!multi) { multi = true; ds.cancel() }
+                            if (!multi) {
+                                multi = true
+                                ds.cancel()
+                            }
                             val z = ev.calculateZoom()
                             val pan = ev.calculatePan()
                             ds.scale = (ds.scale * z).coerceIn(1f, 6f)
@@ -189,9 +239,8 @@ fun DrawingBoard(ds: DrawState, modifier: Modifier = Modifier) {
                         } else if (!multi) {
                             val c = ev.changes.firstOrNull { it.pressed }
                             if (c != null) {
-                                for (h in c.historical) { val (hx, hy) = norm(h.position); ds.add(hx, hy) }
-                                val (nx, ny) = norm(c.position)
-                                ds.add(nx, ny)
+                                val n = norm(c.position)
+                                ds.add(n.first, n.second)
                                 c.consume()
                             }
                         }
@@ -203,7 +252,12 @@ fun DrawingBoard(ds: DrawState, modifier: Modifier = Modifier) {
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { scaleX = ds.scale; scaleY = ds.scale; translationX = ds.offset.x; translationY = ds.offset.y }
+                .graphicsLayer {
+                    scaleX = ds.scale
+                    scaleY = ds.scale
+                    translationX = ds.offset.x
+                    translationY = ds.offset.y
+                }
                 .background(CColor(ds.background()))
         ) {
             Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
@@ -224,30 +278,37 @@ fun DrawingBoard(ds: DrawState, modifier: Modifier = Modifier) {
 fun exportBitmap(ds: DrawState, px: Int): Bitmap {
     val layer = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(layer)
-    val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
-    }
-    val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    val line = Paint(Paint.ANTI_ALIAS_FLAG)
+    line.style = Paint.Style.STROKE
+    line.strokeCap = Paint.Cap.ROUND
+    line.strokeJoin = Paint.Join.ROUND
+    val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+    dot.style = Paint.Style.FILL
     for (op in ds.visible()) {
         if (op !is StrokeOp || op.pts.size < 2) continue
         val w = op.width * px
         val xfer = if (op.eraser) PorterDuffXfermode(PorterDuff.Mode.CLEAR) else null
         val p = op.pts
         if (p.size <= 4 && (p.size == 2 || (p[0] == p[2] && p[1] == p[3]))) {
-            dot.color = op.color; dot.xfermode = xfer
+            dot.color = op.color
+            dot.xfermode = xfer
             c.drawCircle(p[0] * px, p[1] * px, w / 2f, dot)
         } else {
             val path = android.graphics.Path()
             path.moveTo(p[0] * px, p[1] * px)
             var i = 2
             while (i + 1 < p.size) {
-                val x = p[i] * px; val y = p[i + 1] * px
-                val qx = p[i - 2] * px; val qy = p[i - 1] * px
+                val x = p[i] * px
+                val y = p[i + 1] * px
+                val qx = p[i - 2] * px
+                val qy = p[i - 1] * px
                 path.quadTo(qx, qy, (qx + x) / 2f, (qy + y) / 2f)
                 i += 2
             }
             path.lineTo(p[p.size - 2] * px, p[p.size - 1] * px)
-            line.color = op.color; line.strokeWidth = w; line.xfermode = xfer
+            line.color = op.color
+            line.strokeWidth = w
+            line.xfermode = xfer
             c.drawPath(path, line)
         }
     }
@@ -259,15 +320,18 @@ fun exportBitmap(ds: DrawState, px: Int): Bitmap {
     return out
 }
 
+private fun chDiff(a: Int, b: Int, sh: Int): Int = Math.abs(((a shr sh) and 0xFF) - ((b shr sh) and 0xFF))
+
 /** true when the picture has (almost) nothing on it -> blocks empty submissions */
 fun isBlank(bmp: Bitmap, bg: Int): Boolean {
     val s = Bitmap.createScaledBitmap(bmp, 96, 96, true)
     val px = IntArray(96 * 96)
     s.getPixels(px, 0, 96, 0, 0, 96, 96)
     s.recycle()
-    fun d(a: Int, b: Int, sh: Int) = Math.abs(((a shr sh) and 0xFF) - ((b shr sh) and 0xFF))
     var diff = 0
-    for (p in px) if (d(p, bg, 16) > 30 || d(p, bg, 8) > 30 || d(p, bg, 0) > 30) diff++
+    for (p in px) {
+        if (chDiff(p, bg, 16) > 30 || chDiff(p, bg, 8) > 30 || chDiff(p, bg, 0) > 30) diff++
+    }
     return diff < 8
 }
 
@@ -285,24 +349,27 @@ fun toWebp(bmp: Bitmap): ByteArray {
     return bytes
 }
 
-fun savePng(ctx: Context, bmp: Bitmap): Boolean = try {
-    val name = "dawgit_${System.currentTimeMillis()}.png"
-    if (Build.VERSION.SDK_INT >= 29) {
-        val v = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/DawgIt")
-        }
-        val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)
-        if (uri == null) false else {
-            ctx.contentResolver.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+fun savePng(ctx: Context, bmp: Bitmap): Boolean {
+    return try {
+        val name = "dawgit_${System.currentTimeMillis()}.png"
+        if (Build.VERSION.SDK_INT >= 29) {
+            val v = ContentValues()
+            v.put(MediaStore.Images.Media.DISPLAY_NAME, name)
+            v.put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/DawgIt")
+            val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)
+            if (uri == null) {
+                false
+            } else {
+                ctx.contentResolver.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                true
+            }
+        } else {
+            val dir = ctx.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+            File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             true
         }
-    } else {
-        val dir = ctx.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-        File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        true
+    } catch (e: Exception) {
+        false
     }
-} catch (e: Exception) {
-    false
 }
