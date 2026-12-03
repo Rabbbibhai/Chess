@@ -1,0 +1,30 @@
+name: DAWG IT storage cleanup
+
+# Scheduled workflows only run from the default branch, so this starts working once dawg-it is merged into main.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+jobs:
+  trash:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete queued drawing files from Storage
+        env:
+          URL: https://lnxybreoxrvbwlbepjsp.supabase.co
+          KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEY" ]; then echo "SUPABASE_SERVICE_ROLE_KEY secret is not set"; exit 1; fi
+          H=(-H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          for i in $(seq 1 20); do
+            rows=$(curl -fsS "${H[@]}" "$URL/rest/v1/dg_file_trash?select=path&limit=100")
+            n=$(echo "$rows" | jq 'length')
+            [ "$n" -eq 0 ] && { echo "queue empty"; break; }
+            echo "deleting $n files"
+            curl -fsS -X DELETE "${H[@]}" -H "Content-Type: application/json" \
+              -d "$(echo "$rows" | jq -c '{prefixes: map(.path)}')" "$URL/storage/v1/object/dg-drawings" > /dev/null
+            list=$(echo "$rows" | jq -r 'map("%22" + . + "%22") | join(",")')
+            curl -fsS -X DELETE "${H[@]}" "$URL/rest/v1/dg_file_trash?path=in.($list)" > /dev/null
+          done
