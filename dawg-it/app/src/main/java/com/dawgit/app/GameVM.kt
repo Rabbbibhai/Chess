@@ -40,8 +40,13 @@ class GameVM(private val app: Application) : AndroidViewModel(app) {
     var friends by mutableStateOf<List<Friend>>(emptyList())
     var images by mutableStateOf<List<Img>>(emptyList())
     var themeMode by mutableIntStateOf(prefs.getInt("theme", 0))
+
+    @set:JvmName("assignNotif")
     var notif by mutableStateOf(prefs.getBoolean("notif", true))
+
+    @set:JvmName("assignSaver")
     var saver by mutableStateOf(prefs.getBoolean("saver", false))
+
     var confirmLeave by mutableStateOf(false)
     var submitting by mutableStateOf(false)
 
