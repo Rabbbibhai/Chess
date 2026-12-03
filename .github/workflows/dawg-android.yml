@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: dawgit-build
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   apk:
@@ -28,8 +28,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
@@ -39,14 +37,14 @@ jobs:
         run: |
           if [ ! -f dawg-it/keystore/dawgit.jks ]; then
             mkdir -p dawg-it/keystore
-            keytool -genkeypair -v -keystore dawg-it/keystore/dawgit.jks -alias dawgit \
+            keytool -genkeypair -keystore dawg-it/keystore/dawgit.jks -alias dawgit \
               -keyalg RSA -keysize 2048 -validity 36500 \
               -storepass dawgitkey123 -keypass dawgitkey123 \
-              -dname "CN=DawgIt, O=DawgIt, C=US"
-            git config user.name "github-actions"
-            git config user.email "actions@github.com"
+              -dname "CN=DawgIt, OU=DawgIt, O=DawgIt, C=US"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add dawg-it/keystore/dawgit.jks
-            git commit -m "DAWG IT: add signing key [skip ci]" || true
+            git commit -m "chore: add DAWG IT signing key [skip ci]" || true
             git push || echo "WARNING: could not push keystore"
           fi
 
@@ -72,10 +70,10 @@ jobs:
               echo "no build.log (build step did not start)"
             fi
           } > dawg-it/build-status.txt
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dawg-it/build-status.txt
-          git commit -m "DAWG IT: build status [skip ci]"
+          git commit -m "chore: DAWG IT build status [skip ci]"
           git pull --rebase
           git push
           exit 0
