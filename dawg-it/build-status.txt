@@ -1,13 +1,21 @@
 key step: success
 build step: failure
 > Task :app:compileReleaseKotlin FAILED
-e: file:///home/runner/work/Chess/Chess/dawg-it/app/src/main/java/com/dawgit/app/DrawEngine.kt:192:45 This API is experimental and is likely to change in the future.
-e: file:///home/runner/work/Chess/Chess/dawg-it/app/src/main/java/com/dawgit/app/DrawEngine.kt:192:79 This API is experimental and is likely to change in the future.
-e: file:///home/runner/work/Chess/Chess/dawg-it/app/src/main/java/com/dawgit/app/DrawEngine.kt:192:81 This API is experimental and is likely to change in the future.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1796280815481.json
+e: file:///home/runner/work/Chess/Chess/dawg-it/app/src/main/java/com/dawgit/app/GameVM.kt:43:5 Platform declaration clash: The following declarations have the same JVM signature (setNotif(Z)V):
+    fun `<set-notif>`(`<set-?>`: Boolean): Unit defined in com.dawgit.app.GameVM
+    fun setNotif(b: Boolean): Unit defined in com.dawgit.app.GameVM
+e: file:///home/runner/work/Chess/Chess/dawg-it/app/src/main/java/com/dawgit/app/GameVM.kt:44:5 Platform declaration clash: The following declarations have the same JVM signature (setSaver(Z)V):
+    fun `<set-saver>`(`<set-?>`: Boolean): Unit defined in com.dawgit.app.GameVM
+    fun setSaver(b: Boolean): Unit defined in com.dawgit.app.GameVM
+e: file:///home/runner/work/Chess/Chess/dawg-it/app/src/main/java/com/dawgit/app/GameVM.kt:478:5 Platform declaration clash: The following declarations have the same JVM signature (setNotif(Z)V):
+    fun `<set-notif>`(`<set-?>`: Boolean): Unit defined in com.dawgit.app.GameVM
+    fun setNotif(b: Boolean): Unit defined in com.dawgit.app.GameVM
+e: file:///home/runner/work/Chess/Chess/dawg-it/app/src/main/java/com/dawgit/app/GameVM.kt:483:5 Platform declaration clash: The following declarations have the same JVM signature (setSaver(Z)V):
+    fun `<set-saver>`(`<set-?>`: Boolean): Unit defined in com.dawgit.app.GameVM
+    fun setSaver(b: Boolean): Unit defined in com.dawgit.app.GameVM
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1796281134792.json
 
-FAILURE: Build failed with an exception.
-
+--
 * What went wrong:
 Execution failed for task ':app:compileReleaseKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
@@ -33,12 +41,12 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilat
 	at org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction.execute(GradleCompilerRunnerWithWorkers.kt:76)
 	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:63)
 --
-BUILD FAILED in 56s
+BUILD FAILED in 1m 21s
 37 actionable tasks: 37 executed
 ---- tail ----
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:303)
-	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
-	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:198)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:198)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
 Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilation error. See log for more details
@@ -74,5 +82,5 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilat
 	... 2 more
 
 
-BUILD FAILED in 56s
+BUILD FAILED in 1m 21s
 37 actionable tasks: 37 executed
