@@ -2,6 +2,7 @@ package com.saucyfy.app
 
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -20,6 +21,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CallCenter.init(applicationContext)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
@@ -43,14 +45,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        CallCenter.setVisible(true)
+    }
+
+    override fun onStop() {
+        CallCenter.setVisible(false)
+        if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(false)
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
     }
 
     // Email confirmation links open saucyfy://login-callback#access_token=...
+    // Incoming-call notifications open the app with call_ring / call_accept.
     private fun handle(i: Intent?) {
-        val d = i?.data ?: return
+        if (i == null) return
+        val accept = i.getStringExtra("call_accept")
+        val ring = i.getStringExtra("call_ring")
+        if (accept != null || ring != null) {
+            if (Build.VERSION.SDK_INT >= 27) {
+                setShowWhenLocked(true)
+                setTurnScreenOn(true)
+            }
+            if (accept != null) CallCenter.requestAccept(accept)
+        }
+        val d = i.data ?: return
         if (d.scheme == "saucyfy") {
             vm.handleRedirect(d.fragment ?: d.encodedQuery ?: "")
         }

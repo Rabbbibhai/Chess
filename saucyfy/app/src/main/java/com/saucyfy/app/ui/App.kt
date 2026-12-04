@@ -1,5 +1,8 @@
 package com.saucyfy.app.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -39,22 +42,48 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saucyfy.app.AppViewModel
+import com.saucyfy.app.CallCenter
+import com.saucyfy.app.CallPrefs
+import com.saucyfy.app.CallService
 import com.saucyfy.app.UiState
 import com.saucyfy.app.data.Detail
+import com.saucyfy.app.data.shownName
 import com.saucyfy.app.data.toDetail
 
 @Composable
 fun App(vm: AppViewModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val call by CallCenter.state.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val scheme = MaterialTheme.colorScheme
+    val callStarter = rememberCallStarter()
+    var bgCalls by remember { mutableStateOf(CallPrefs.bg(ctx)) }
+
+    fun setBgCalls(on: Boolean) {
+        bgCalls = on
+        CallPrefs.set(ctx, on)
+        if (on) CallService.start(ctx) else CallService.stop(ctx)
+    }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // the listener still works if notifications are refused, calls just won't pop up while closed
+        setBgCalls(true)
+        if (!granted) vm.notify("Allow notifications so incoming calls can pop up")
+    }
+    val toggleBgCalls: (Boolean) -> Unit = { on ->
+        val needsAsk = on && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsAsk) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else setBgCalls(on)
+    }
 
     // Only check for new messages / updates while the app is on screen.
     DisposableEffect(lifecycleOwner) {
@@ -66,10 +95,35 @@ fun App(vm: AppViewModel) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    // Listen for incoming calls while signed in.
+    LaunchedEffect(ui.session?.userId) {
+        if (ui.session != null) {
+            CallCenter.startListening()
+            if (bgCalls) CallService.start(ctx)
+        } else {
+            CallCenter.reset()
+            CallService.stop(ctx)
+        }
+    }
+    // The Accept button on the call notification finishes here (after microphone / camera permission).
+    LaunchedEffect(call.acceptRequested, call.incoming?.callId) {
+        val id = call.acceptRequested
+        val inc = call.incoming
+        if (id != null && inc != null && inc.callId == id) {
+            callStarter(inc.video) { CallCenter.acceptIncoming() }
+        }
+    }
+
     LaunchedEffect(ui.message) {
         ui.message?.let {
             snackbar.showSnackbar(it)
             vm.clearMessage()
+        }
+    }
+    LaunchedEffect(call.endReason) {
+        call.endReason?.let {
+            snackbar.showSnackbar(it)
+            CallCenter.clearEnd()
         }
     }
 
@@ -89,7 +143,7 @@ fun App(vm: AppViewModel) {
             when {
                 ui.booting -> Unit
                 ui.session == null -> LoginScreen(busy = ui.authBusy, onSubmit = { e, p, up -> vm.authenticate(e, p, up) })
-                else -> MainScaffold(vm, ui)
+                else -> MainScaffold(vm, ui, callStarter, bgCalls, toggleBgCalls)
             }
 
             // Update splash (a newer build was pushed from the admin website)
@@ -115,6 +169,20 @@ fun App(vm: AppViewModel) {
                 )
             }
 
+            // calls sit above everything else
+            val ringing = call.incoming
+            if (call.active != null) {
+                BackHandler { }
+                CallScreen(call)
+            } else if (ringing != null) {
+                BackHandler { CallCenter.declineIncoming() }
+                IncomingCallScreen(
+                    info = ringing,
+                    onAccept = { callStarter(ringing.video) { CallCenter.acceptIncoming() } },
+                    onDecline = { CallCenter.declineIncoming() }
+                )
+            }
+
             SnackbarHost(
                 snackbar,
                 Modifier
@@ -127,7 +195,13 @@ fun App(vm: AppViewModel) {
 }
 
 @Composable
-private fun MainScaffold(vm: AppViewModel, ui: UiState) {
+private fun MainScaffold(
+    vm: AppViewModel,
+    ui: UiState,
+    callStarter: (Boolean, () -> Unit) -> Unit,
+    bgCalls: Boolean,
+    onToggleBgCalls: (Boolean) -> Unit
+) {
     var tab by rememberSaveable { mutableStateOf(0) }
     var detail by remember { mutableStateOf<Detail?>(null) }
     val totalUnread = ui.unread.values.sum()
@@ -239,6 +313,12 @@ private fun MainScaffold(vm: AppViewModel, ui: UiState) {
                             onBack = { vm.closeChat() },
                             onSend = { vm.sendMessage(cw, it) },
                             onLoadGifs = { vm.loadGifs(it) },
+                            onAudioCall = {
+                                callStarter(false) { CallCenter.startOutgoing(cw.id, cw.shownName, cw.avatarUrl, false) }
+                            },
+                            onVideoCall = {
+                                callStarter(true) { CallCenter.startOutgoing(cw.id, cw.shownName, cw.avatarUrl, true) }
+                            },
                             modifier = m
                         )
                     } else {
@@ -253,6 +333,8 @@ private fun MainScaffold(vm: AppViewModel, ui: UiState) {
                     },
                     onEditProfile = { n, u -> vm.editProfile(n, u) },
                     onTheme = { vm.setTheme(it) },
+                    callsInBackground = bgCalls,
+                    onToggleCalls = onToggleBgCalls,
                     modifier = m
                 )
             }

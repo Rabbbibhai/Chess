@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,7 +67,6 @@ fun ChatListScreen(ui: UiState, onOpen: (Profile) -> Unit, modifier: Modifier = 
         Text(
             "Chats",
             style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 20.dp, top = 12.dp)
         )
         Text(
@@ -78,7 +78,7 @@ fun ChatListScreen(ui: UiState, onOpen: (Profile) -> Unit, modifier: Modifier = 
         if (sorted.isEmpty()) {
             EmptyState(
                 if (ui.friendsLoading) "Loading..." else "No chats yet",
-                "Add friends first, then message them here."
+                "Add friends first, then message and call them here."
             )
         } else {
             LazyColumn(
@@ -138,6 +138,8 @@ fun ChatScreen(
     onBack: () -> Unit,
     onSend: (String) -> Unit,
     onLoadGifs: (String) -> Unit,
+    onAudioCall: () -> Unit,
+    onVideoCall: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var text by remember { mutableStateOf("") }
@@ -147,9 +149,9 @@ fun ChatScreen(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+                .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             Avatar(friend.avatarUrl, friend.shownName, 40.dp)
@@ -161,6 +163,8 @@ fun ChatScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            IconButton(onClick = onAudioCall) { Icon(Icons.Filled.Call, "Voice call") }
+            IconButton(onClick = onVideoCall) { Text("\uD83D\uDCF9") }
         }
 
         LazyColumn(
