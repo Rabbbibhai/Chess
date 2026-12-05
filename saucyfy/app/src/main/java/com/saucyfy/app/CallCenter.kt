@@ -244,17 +244,20 @@ object CallCenter {
 
     private fun onRtcState(s: String) {
         if (_state.value.active == null) return
-        when {
-            s == "connected" -> {
-                ringTimeout?.cancel()
-                _state.update { it.copy(phase = "Connected") }
-            }
-            s == "connecting" -> if (_state.value.phase != "Calling..." && _state.value.phase != "Connected") {
+        val phase = _state.value.phase
+        if (s == "connected") {
+            ringTimeout?.cancel()
+            _state.update { it.copy(phase = "Connected") }
+        } else if (s == "connecting") {
+            if (phase != "Calling..." && phase != "Connected") {
                 _state.update { it.copy(phase = "Connecting...") }
             }
-            s == "disconnected" -> _state.update { it.copy(phase = "Reconnecting...") }
-            s == "failed" -> endLocal("Couldn't connect the call. Try again.")
-            s.startsWith("media-error") -> endLocal("Allow microphone / camera access for Elog")
+        } else if (s == "disconnected") {
+            _state.update { it.copy(phase = "Reconnecting...") }
+        } else if (s == "failed") {
+            endLocal("Couldn't connect the call. Try again.")
+        } else if (s.startsWith("media-error")) {
+            endLocal("Allow microphone / camera access for Elog")
         }
     }
 
@@ -332,7 +335,6 @@ object CallCenter {
     fun setSpeaker(on: Boolean) {
         val ctx = app ?: return
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        @Suppress("DEPRECATION")
         am.isSpeakerphoneOn = on
         _state.update { it.copy(speaker = on) }
     }
@@ -342,11 +344,9 @@ object CallCenter {
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (on) {
             am.mode = AudioManager.MODE_IN_COMMUNICATION
-            @Suppress("DEPRECATION")
             am.isSpeakerphoneOn = speaker
             _state.update { it.copy(speaker = speaker) }
         } else {
-            @Suppress("DEPRECATION")
             am.isSpeakerphoneOn = false
             am.mode = AudioManager.MODE_NORMAL
         }
@@ -362,7 +362,6 @@ object CallCenter {
             r.play()
             ringtone = r
         }
-        @Suppress("DEPRECATION")
         val v = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         v?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 800), 0))
     }
@@ -371,7 +370,7 @@ object CallCenter {
         ringtone?.stop()
         ringtone = null
         val ctx = app ?: return
-        @Suppress("DEPRECATION")
-        (ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.cancel()
+        val v = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        v?.cancel()
     }
 }

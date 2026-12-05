@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,6 +61,8 @@ fun ProfileScreen(
     onPickAvatar: () -> Unit,
     onEditProfile: (name: String, username: String) -> Unit,
     onTheme: (String) -> Unit,
+    callsInBackground: Boolean,
+    onToggleCalls: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val session = ui.session
@@ -186,6 +189,29 @@ fun ProfileScreen(
                 MediaType.entries.forEach { t ->
                     MediaStat(t.plural, lib.count { it.type == t })
                 }
+            }
+        }
+
+        // ---- calls ----
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Receive calls when Elog is closed", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Keeps a small notification so friends can ring you. Android may delay it when the phone sits idle for a long time.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = callsInBackground, onCheckedChange = onToggleCalls)
             }
         }
 

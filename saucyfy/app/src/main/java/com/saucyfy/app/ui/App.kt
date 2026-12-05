@@ -3,6 +3,7 @@ package com.saucyfy.app.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -77,7 +78,9 @@ fun App(vm: AppViewModel) {
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // the listener still works if notifications are refused, calls just won't pop up while closed
         setBgCalls(true)
-        if (!granted) vm.notify("Allow notifications so incoming calls can pop up")
+        if (!granted) {
+            Toast.makeText(ctx, "Allow notifications so incoming calls can pop up", Toast.LENGTH_LONG).show()
+        }
     }
     val toggleBgCalls: (Boolean) -> Unit = { on ->
         val needsAsk = on && Build.VERSION.SDK_INT >= 33 &&
