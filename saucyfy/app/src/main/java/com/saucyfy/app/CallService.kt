@@ -38,48 +38,47 @@ object CallNotifications {
 
     fun ensureChannels(ctx: Context) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val calls = NotificationChannel(CH_CALLS, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Rings when a friend calls you"
-            setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIC)
-                    .build()
-            )
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 700, 500, 700)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-        }
-        val listen = NotificationChannel(CH_LISTEN, "Listening for calls", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Small notification that lets Elog receive calls while closed"
-        }
+        val calls = NotificationChannel(CH_CALLS, "Incoming calls", NotificationManager.IMPORTANCE_HIGH)
+        calls.description = "Rings when a friend calls you"
+        calls.setSound(
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIC)
+                .build()
+        )
+        calls.enableVibration(true)
+        calls.vibrationPattern = longArrayOf(0, 700, 500, 700)
+        calls.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        val listen = NotificationChannel(CH_LISTEN, "Listening for calls", NotificationManager.IMPORTANCE_LOW)
+        listen.description = "Small notification that lets Elog receive calls while closed"
         nm.createNotificationChannel(calls)
         nm.createNotificationChannel(listen)
     }
 
-    private fun flags() = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    private fun pendingFlags(): Int = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+
+    private fun activityIntent(ctx: Context, key: String, callId: String, code: Int): PendingIntent {
+        val i = Intent(ctx, MainActivity::class.java)
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        i.putExtra(key, callId)
+        return PendingIntent.getActivity(ctx, code, i, pendingFlags())
+    }
 
     @SuppressLint("MissingPermission")
     fun showIncoming(ctx: Context, info: CallCenter.Info) {
         ensureChannels(ctx)
-        fun open(key: String, code: Int): PendingIntent = PendingIntent.getActivity(
-            ctx, code,
-            Intent(ctx, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(key, info.callId),
-            flags()
-        )
-        val decline = PendingIntent.getBroadcast(
-            ctx, 3,
-            Intent(ctx, CallActionReceiver::class.java).setAction(ACTION_DECLINE).putExtra("call_id", info.callId),
-            flags()
-        )
-        val ring = open("call_ring", 1)
-        val n = NotificationCompat.Builder(ctx, CH_CALLS)
+        val declineIntent = Intent(ctx, CallActionReceiver::class.java)
+        declineIntent.action = ACTION_DECLINE
+        declineIntent.putExtra("call_id", info.callId)
+        val decline = PendingIntent.getBroadcast(ctx, 3, declineIntent, pendingFlags())
+        val ring = activityIntent(ctx, "call_ring", info.callId, 1)
+        val accept = activityIntent(ctx, "call_accept", info.callId, 2)
+        val text = if (info.video) "Incoming video call" else "Incoming voice call"
+        val builder = NotificationCompat.Builder(ctx, CH_CALLS)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle(info.name)
-            .setContentText(if (info.video) "Incoming video call" else "Incoming voice call")
+            .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -88,9 +87,9 @@ object CallNotifications {
             .setFullScreenIntent(ring, true)
             .setContentIntent(ring)
             .addAction(0, "Decline", decline)
-            .addAction(0, "Accept", open("call_accept", 2))
-            .setTimeoutAfter(45_000)
-            .build()
+            .addAction(0, "Accept", accept)
+            .setTimeoutAfter(45000L)
+        val n = builder.build()
         n.flags = n.flags or Notification.FLAG_INSISTENT
         val nmc = NotificationManagerCompat.from(ctx)
         if (nmc.areNotificationsEnabled()) nmc.notify(ID_INCOMING, n)
@@ -102,12 +101,12 @@ object CallNotifications {
 
     fun listening(ctx: Context): Notification {
         ensureChannels(ctx)
-        val open = PendingIntent.getActivity(
-            ctx, 5, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), flags()
-        )
-        val stop = PendingIntent.getBroadcast(
-            ctx, 6, Intent(ctx, CallActionReceiver::class.java).setAction(ACTION_STOP), flags()
-        )
+        val openIntent = Intent(ctx, MainActivity::class.java)
+        openIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val open = PendingIntent.getActivity(ctx, 5, openIntent, pendingFlags())
+        val stopIntent = Intent(ctx, CallActionReceiver::class.java)
+        stopIntent.action = ACTION_STOP
+        val stop = PendingIntent.getBroadcast(ctx, 6, stopIntent, pendingFlags())
         return NotificationCompat.Builder(ctx, CH_LISTEN)
             .setSmallIcon(android.R.drawable.stat_sys_phone_call)
             .setContentTitle("Elog can receive calls")
@@ -126,12 +125,8 @@ class CallService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        ServiceCompat.startForeground(
-            this,
-            CallNotifications.ID_LISTEN,
-            CallNotifications.listening(this),
-            if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        )
+        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        ServiceCompat.startForeground(this, CallNotifications.ID_LISTEN, CallNotifications.listening(this), type)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -161,15 +156,13 @@ class CallService : Service() {
 class CallActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         CallCenter.init(context.applicationContext)
-        when (intent.action) {
-            CallNotifications.ACTION_DECLINE -> {
-                val id = intent.getStringExtra("call_id") ?: return
-                CallCenter.declineById(id)
-            }
-            CallNotifications.ACTION_STOP -> {
-                CallPrefs.set(context, false)
-                CallService.stop(context)
-            }
+        val action = intent.action
+        if (action == CallNotifications.ACTION_DECLINE) {
+            val id = intent.getStringExtra("call_id")
+            if (id != null) CallCenter.declineById(id)
+        } else if (action == CallNotifications.ACTION_STOP) {
+            CallPrefs.set(context, false)
+            CallService.stop(context)
         }
     }
 }

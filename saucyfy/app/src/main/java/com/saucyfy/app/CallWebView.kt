@@ -25,6 +25,7 @@ class CallWebView(ctx: Context, private val events: Events) {
     private val main = Handler(Looper.getMainLooper())
     private var loaded = false
     private val queue = ArrayList<String>()
+    private val bridge = Bridge(events)
 
     @SuppressLint("SetJavaScriptEnabled")
     val webView: WebView = WebView(ctx).apply {
@@ -34,21 +35,26 @@ class CallWebView(ctx: Context, private val events: Events) {
         setBackgroundColor(0xFF000000.toInt())
         webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest?) {
-                request?.grant(request.resources)
+                if (request != null) {
+                    request.grant(request.resources)
+                }
             }
         }
         webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 loaded = true
-                queue.forEach { view?.evaluateJavascript(it, null) }
+                if (view != null) {
+                    for (code in queue) view.evaluateJavascript(code, null)
+                }
                 queue.clear()
             }
         }
-        addJavascriptInterface(Bridge(), "Android")
+        addJavascriptInterface(bridge, "Android")
         loadDataWithBaseURL("https://elog.call/", HTML, "text/html", "utf-8", null)
     }
 
-    private inner class Bridge {
+    /** Public on purpose: WebView reaches @JavascriptInterface methods by reflection. */
+    class Bridge(private val events: Events) {
         @JavascriptInterface
         fun signal(kind: String, payload: String) {
             events.onSignal(kind, payload)
@@ -68,11 +74,25 @@ class CallWebView(ctx: Context, private val events: Events) {
 
     private fun q(s: String): String = JSONObject.quote(s)
 
-    fun start(role: String, video: Boolean, ice: String) = js("start(${q(role)}, $video, ${q(ice)})")
-    fun deliver(kind: String, payload: String) = js("onSignal(${q(kind)}, ${q(payload)})")
-    fun setMuted(m: Boolean) = js("setMuted($m)")
-    fun setCam(on: Boolean) = js("setCam($on)")
-    fun flip() = js("flip()")
+    fun start(role: String, video: Boolean, ice: String) {
+        js("start(" + q(role) + ", " + video + ", " + q(ice) + ")")
+    }
+
+    fun deliver(kind: String, payload: String) {
+        js("onSignal(" + q(kind) + ", " + q(payload) + ")")
+    }
+
+    fun setMuted(m: Boolean) {
+        js("setMuted(" + m + ")")
+    }
+
+    fun setCam(on: Boolean) {
+        js("setCam(" + on + ")")
+    }
+
+    fun flip() {
+        js("flip()")
+    }
 
     fun release() {
         js("stopAll()")

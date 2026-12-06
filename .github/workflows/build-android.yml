@@ -31,22 +31,25 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Every build must be signed with the SAME key, otherwise phones refuse to install
-      # a new version over the old one. Created once, then reused from the repo.
-      - name: Stable signing key
+      # Every build must be signed with the SAME key, otherwise phones refuse to install a new
+      # version over the old one. The key lives only in GitHub's private cache (never in the repo).
+      - name: Restore signing key (private cache)
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: signing
+          key: elog-signing-v2
+
+      - name: Create signing key (first run only)
+        if: steps.key.outputs.cache-hit != 'true'
         run: |
-          if [ ! -f saucyfy/keystore/elog.jks ]; then
-            mkdir -p saucyfy/keystore
-            keytool -genkeypair -keystore saucyfy/keystore/elog.jks -alias elog \
-              -keyalg RSA -keysize 2048 -validity 36500 \
-              -storepass elogkey123 -keypass elogkey123 \
-              -dname "CN=Elog, OU=Elog, O=Elog, C=US"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add saucyfy/keystore/elog.jks
-            git commit -m "chore: add Elog signing key [skip ci]"
-            git push
-          fi
+          mkdir -p signing
+          PASS=$(openssl rand -hex 16)
+          printf '%s' "$PASS" > signing/pass.txt
+          keytool -genkeypair -keystore signing/elog.jks -alias elog \
+            -keyalg RSA -keysize 2048 -validity 36500 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=Elog, OU=Elog, O=Elog, C=US"
 
       - name: Generate app icons from your artwork
         working-directory: saucyfy
@@ -60,7 +63,10 @@ jobs:
 
       - name: Build APK
         working-directory: saucyfy
+        env:
+          ELOG_KEYSTORE: ${{ github.workspace }}/signing/elog.jks
         run: |
+          export ELOG_KEYSTORE_PASSWORD="$(cat "$GITHUB_WORKSPACE/signing/pass.txt")"
           gradle assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk Elog.apk
 

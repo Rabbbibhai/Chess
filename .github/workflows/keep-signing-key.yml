@@ -1,0 +1,17 @@
+name: Keep signing key alive
+
+# GitHub deletes caches that are not used for 7 days. This touches the signing key twice a week
+# so it never expires (if it did, phones would have to reinstall Elog once).
+on:
+  schedule:
+    - cron: "0 6 * * 1,4"
+  workflow_dispatch:
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: signing
+          key: elog-signing-v2

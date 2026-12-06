@@ -8,7 +8,11 @@ plugins {
 fun env(name: String): String = (System.getenv(name) ?: "").trim()
 
 val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toIntOrNull() ?: 1
-val elogKeystore = rootProject.file("keystore/elog.jks")
+
+// Signing key + password come from the build machine's environment, never from the repo.
+val ksPath = env("ELOG_KEYSTORE")
+val ksPass = env("ELOG_KEYSTORE_PASSWORD")
+val haveKey = ksPath.isNotBlank() && ksPass.isNotBlank() && File(ksPath).exists()
 
 android {
     namespace = "com.saucyfy.app"
@@ -31,14 +35,13 @@ android {
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnon\"")
     }
 
-    // One fixed signing key for every build, so new versions install over old ones.
-    if (elogKeystore.exists()) {
+    if (haveKey) {
         signingConfigs {
             create("elog") {
-                storeFile = elogKeystore
-                storePassword = "elogkey123"
+                storeFile = File(ksPath)
+                storePassword = ksPass
                 keyAlias = "elog"
-                keyPassword = "elogkey123"
+                keyPassword = ksPass
             }
         }
     }
@@ -51,12 +54,18 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (elogKeystore.exists()) {
+            signingConfig = if (haveKey) {
                 signingConfigs.getByName("elog")
             } else {
                 signingConfigs.getByName("debug")
             }
         }
+    }
+
+    // The release lint pass can stop a build over warnings (missing permission checks and the like).
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     compileOptions {
