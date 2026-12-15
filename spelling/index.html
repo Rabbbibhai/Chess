@@ -31,13 +31,18 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hidden{display:none!important}
 
 /* header */
-.nav{display:flex;align-items:center;justify-content:space-between;padding:6px 0 18px}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:6px 0 14px}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:40px;height:40px;border-radius:11px;background:var(--accent);color:var(--accent-text);display:grid;place-items:center;font-family:var(--serif);font-size:1.1rem;font-weight:700;letter-spacing:-.02em}
 h1{font-family:var(--serif);font-weight:600;font-size:1.35rem;line-height:1.15;margin:0;letter-spacing:-.01em}
 p.sub{color:var(--muted);margin:2px 0 0;font-size:.85rem}
 .theme{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:1.05rem;display:grid;place-items:center}
 .theme:hover{background:var(--chip)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;background:var(--chip);padding:4px;border-radius:12px;margin-bottom:16px}
+.tab{flex:1;border:0;background:none;padding:10px 12px;border-radius:9px;font-weight:600;font-size:.92rem;color:var(--muted);cursor:pointer}
+.tab[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(20,20,19,.1)}
 
 /* cards */
 .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
@@ -79,6 +84,19 @@ label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.
 .meter{height:6px;background:var(--chip);border-radius:6px;overflow:hidden;margin-top:14px}
 .meter>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 .mastery{color:var(--muted);font-size:.83rem;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+
+/* word list */
+.intro{color:var(--muted);font-size:.88rem;margin:0 0 4px}
+.wgroup{padding:18px 0;border-top:1px solid var(--border)}
+.wgroup:first-of-type{border-top:0}
+.wgroup h2{font-family:var(--serif);font-weight:600;font-size:1.2rem;margin:0;letter-spacing:-.01em}
+.wgroup .meta{color:var(--muted);font-size:.8rem}
+.whead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.word{border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:.9rem;cursor:pointer}
+.word:hover{border-color:var(--accent)}
+.word.done{background:var(--tint);border-color:transparent;color:var(--tint-text)}
+.word.done::after{content:" ✓";font-size:.75rem}
 
 /* quiz */
 .qtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:.9rem;color:var(--muted)}
@@ -136,6 +154,11 @@ label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.
   <button class="theme" id="theme" aria-label="Switch light/dark theme" title="Switch theme">☾</button>
 </header>
 
+<nav class="tabs" id="tabs" role="tablist">
+  <button class="tab" id="tabPractice" role="tab" aria-selected="true">Practice</button>
+  <button class="tab" id="tabWords" role="tab" aria-selected="false">Word list</button>
+</nav>
+
 <!-- Setup -->
 <section id="setup" class="card">
   <label class="t">1 · Choose a mode</label>
@@ -158,6 +181,12 @@ label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.
   <button class="btn" id="start">Start practice</button>
   <div class="meter"><i id="meter"></i></div>
   <div class="mastery"><span id="mastery"></span><button class="link" id="reset">Reset progress</button></div>
+</section>
+
+<!-- Word list -->
+<section id="words" class="card hidden">
+  <p class="intro">Every word, grouped by topic. Tap a word to hear it. Words you’ve mastered are marked ✓.</p>
+  <div id="wordGroups"></div>
 </section>
 
 <!-- Quiz -->
@@ -205,13 +234,13 @@ label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.
 
 <script>
 const GROUPS = {
-  "Health": ["nuts","egg yolk","liver","medicine","treatment","remedy","nursing care","nursery","regular exercise"],
-  "Landscapes & disasters": ["field","footbridge","environment","waterfall","river","mountain","forest","village","coast","reef","lake","valley","hill","cliff","island","peninsula","earthquake","avalanche","tornado","typhoon","desertification","volcano","disaster","catastrophe","erosion","landslides","storm","flood","hurricane","pond","jungle","oasis","dam","canyon"],
-  "Environment & energy": ["greenhouse effect","acid rain","global warming","carbon dioxide","burning fossil","exhaust fumes","deforestation","nitrogen oxide","smog","climate","pollution","temperature","power plants","landfill","cattle","wind turbine","solar power","hydroelectric power","renewable","source of energy","reliable","solar panels","environmentally friendly","oxygen","chemical-free","desert","degradation","vegetation","sea level","ocean currents","soil conditioner","coal","fossil fuels","firewood","drought","contaminated"],
-  "Animals & plants": ["birds of prey","seabirds","poultry and game","mammals","cetacean","whale","primates","rodents","fish","amphibian","reptile","insects","octopus","phylum","class","order","family","genus","species","livestock","creature","lion","penguin","mushroom","fungus","leaves","seed","core","bark","trunk","twig","branch","flower","stem","roots","cluster","fertilizer"],
-  "Continents & countries": ["South America","North America","Africa","Asia","Europe","Australia","Antarctica","Egypt","Mexico","France","Indonesia","Turkey","England","Germany","China","Greece","Brazil","India","North Korea","Malaysia","New Zealand","Nigeria","Pakistan","Singapore","Switzerland","United Kingdom","Italy","the Dominican Republic","the Philippines","Denmark"],
+  "Nature": ["field","footbridge","environment","waterfall","river","mountain","forest","village","coast","reef","lake","valley","hill","cliff","island","peninsula","earthquake","avalanche","tornado","typhoon","desertification","volcano","disaster","catastrophe","erosion","landslides","storm","flood","hurricane","pond","jungle","oasis","dam","canyon"],
+  "The environment": ["greenhouse effect","acid rain","global warming","carbon dioxide","burning fossil","exhaust fumes","deforestation","nitrogen oxide","smog","climate","pollution","temperature","power plants","landfill","cattle","wind turbine","solar power","hydroelectric power","renewable","source of energy","reliable","solar panels","environmentally friendly","oxygen","chemical-free","desert","degradation","vegetation","sea level","ocean currents","soil conditioner","coal","fossil fuels","firewood","drought","contaminated"],
+  "The animal kingdom": ["birds of prey","seabirds","poultry and game","mammals","cetacean","whale","primates","rodents","fish","amphibian","reptile","insects","octopus","phylum","class","order","family","genus","species","livestock","creature","lion","penguin","mushroom","fungus","leaves","seed","core","bark","trunk","twig","branch","flower","stem","roots","cluster","fertilizer"],
+  "Countries": ["South America","North America","Africa","Asia","Europe","Australia","Antarctica","Egypt","Mexico","France","Indonesia","Turkey","England","Germany","China","Greece","Brazil","India","North Korea","Malaysia","New Zealand","Nigeria","Pakistan","Singapore","Switzerland","United Kingdom","Italy","the Dominican Republic","the Philippines","Denmark"],
   "Languages": ["linguistics","bilingual","trilingual","polyglot","Portuguese","Mandarin","Bengali","Chinese","Hindi","Russian","Japanese","German","Punjabi","Thai","Persian","Filipino","French","Italian","Greek"],
-  "Buildings & housing": ["dome","palace","fort","castle","glasshouse","pyramid","log cabin","lighthouse","hut","skyscraper","sculpture","semi-detached house","duplex","terraced house","town house","row house","bungalow","thatched cottage","mobile home","houseboat","block of flats","apartment building","condominium","chimney","bedroom","basement","landlord","tenant","rent","lease","neighborhood","suburb","sofa","coffee table","dormitory","story","kitchen","refrigerator","microwave","ground floor","oven","hallway","insurance"]
+  "Homes": ["dome","palace","fort","castle","glasshouse","pyramid","log cabin","lighthouse","hut","skyscraper","sculpture","semi-detached house","duplex","terraced house","town house","row house","bungalow","thatched cottage","mobile home","houseboat","block of flats","apartment building","condominium","chimney","bedroom","basement","landlord","tenant","rent","lease","neighborhood","suburb","sofa","coffee table","dormitory","story","kitchen","refrigerator","microwave","ground floor","oven","hallway","insurance"],
+  "Health": ["nuts","egg yolk","liver","medicine","treatment","remedy","nursing care","nursery","regular exercise"]
 };
 const ALL = Object.values(GROUPS).flat();
 const $ = id => document.getElementById(id);
@@ -313,7 +342,43 @@ document.querySelectorAll("#modes .mode").forEach(b => b.onclick = () => {
 
 function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function norm(s){ return s.toLowerCase().replace(/\s+/g, " ").trim(); }
-function show(id){ ["setup","quiz","results"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
+function show(id){
+  ["setup","words","quiz","results"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  $("tabs").classList.toggle("hidden", id === "quiz");
+  $("tabPractice").setAttribute("aria-selected", id !== "words");
+  $("tabWords").setAttribute("aria-selected", id === "words");
+  window.scrollTo(0, 0);
+}
+
+// ---------- word list ----------
+function renderWordList(){
+  const wrap = $("wordGroups");
+  wrap.innerHTML = "";
+  for (const g of Object.keys(GROUPS)) {
+    const sec = document.createElement("div"); sec.className = "wgroup";
+    const done = GROUPS[g].filter(mastered).length;
+    const head = document.createElement("div"); head.className = "whead";
+    const left = document.createElement("div");
+    const h = document.createElement("h2"); h.textContent = g;
+    const meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = GROUPS[g].length + " words · " + done + " mastered";
+    left.appendChild(h); left.appendChild(meta);
+    const pr = document.createElement("button"); pr.className = "mini"; pr.textContent = "Practise →";
+    pr.onclick = () => { selected = new Set([g]); syncChips(); begin(GROUPS[g]); };
+    head.appendChild(left); head.appendChild(pr);
+    sec.appendChild(head);
+    const list = document.createElement("div"); list.className = "words";
+    GROUPS[g].forEach(w => {
+      const b = document.createElement("button");
+      b.className = "word" + (mastered(w) ? " done" : "");
+      b.textContent = w;
+      b.onclick = () => speak(w);
+      list.appendChild(b);
+    });
+    sec.appendChild(list);
+    wrap.appendChild(sec);
+  }
+}
 
 function speak(text){
   if (!("speechSynthesis" in window)) return;
@@ -418,7 +483,6 @@ function finish(){
   clearTimeout(lookTimeout);
   inputEnabled = false;
   $("prog").style.width = "100%";
-  const done = Math.min(idx + (locked ? 1 : 0), queue.length);
   $("final").textContent = correct + " / " + queue.length;
   $("missedWrap").classList.toggle("hidden", missed.length === 0);
   $("missedList").innerHTML = "";
@@ -436,6 +500,8 @@ $("start").onclick = () => {
   const words = [...selected].flatMap(g => GROUPS[g]);
   if (words.length) begin(words);
 };
+$("tabPractice").onclick = goHome;
+$("tabWords").onclick = () => { renderWordList(); show("words"); };
 $("check").onclick = check;
 $("hintBtn").onclick = hint;
 $("speak").onclick = () => speak(current);
