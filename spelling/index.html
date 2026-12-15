@@ -294,14 +294,17 @@ input:focus{outline:none;border-color:var(--accent)}
 </main>
 
 <script>
+// Word groups follow the printed sheet, section by section.
 const GROUPS = {
   "Nature": ["field","footbridge","environment","waterfall","river","mountain","forest","village","coast","reef","lake","valley","hill","cliff","island","peninsula","earthquake","avalanche","tornado","typhoon","desertification","volcano","disaster","catastrophe","erosion","landslides","storm","flood","hurricane","pond","jungle","oasis","dam","canyon"],
   "The environment": ["greenhouse effect","acid rain","global warming","carbon dioxide","burning fossil","exhaust fumes","deforestation","nitrogen oxide","smog","climate","pollution","temperature","power plants","landfill","cattle","wind turbine","solar power","hydroelectric power","renewable","source of energy","reliable","solar panels","environmentally friendly","oxygen","chemical-free","desert","degradation","vegetation","sea level","ocean currents","soil conditioner","coal","fossil fuels","firewood","drought","contaminated"],
-  "The animal kingdom": ["birds of prey","seabirds","poultry and game","mammals","cetacean","whale","primates","rodents","fish","amphibian","reptile","insects","octopus","phylum","class","order","family","genus","species","livestock","creature","lion","penguin","mushroom","fungus","leaves","seed","core","bark","trunk","twig","branch","flower","stem","roots","cluster","fertilizer"],
-  "Countries": ["South America","North America","Africa","Asia","Europe","Australia","Antarctica","Egypt","Mexico","France","Indonesia","Turkey","England","Germany","China","Greece","Brazil","India","North Korea","Malaysia","New Zealand","Nigeria","Pakistan","Singapore","Switzerland","United Kingdom","Italy","the Dominican Republic","the Philippines","Denmark"],
+  "The animal kingdom": ["birds of prey","seabirds","poultry and game","mammals","cetacean","whale","primates","rodents","fish","amphibian","reptile","insects","octopus","phylum","class","order","family","genus","species","livestock","creature","lion","penguin"],
+  "Plants": ["mushroom","fungus","leaves","seed","core","bark","trunk","twig","branch","flower","stem","roots","cluster","fertilizer"],
+  "Continents": ["South America","North America","Africa","Asia","Europe","Australia","Antarctica"],
+  "Countries": ["Egypt","Mexico","France","Indonesia","Turkey","England","Germany","China","Greece","Brazil","India","North Korea","Malaysia","New Zealand","Nigeria","Pakistan","Singapore","Switzerland","United Kingdom","Italy","the Dominican Republic","the Philippines","Denmark"],
   "Languages": ["linguistics","bilingual","trilingual","polyglot","Portuguese","Mandarin","Bengali","Chinese","Hindi","Russian","Japanese","German","Punjabi","Thai","Persian","Filipino","French","Italian","Greek"],
-  "Homes": ["dome","palace","fort","castle","glasshouse","pyramid","log cabin","lighthouse","hut","skyscraper","sculpture","semi-detached house","duplex","terraced house","town house","row house","bungalow","thatched cottage","mobile home","houseboat","block of flats","apartment building","condominium","chimney","bedroom","basement","landlord","tenant","rent","lease","neighborhood","suburb","sofa","coffee table","dormitory","story","kitchen","refrigerator","microwave","ground floor","oven","hallway","insurance"],
-  "Health": ["nuts","egg yolk","liver","medicine","treatment","remedy","nursing care","nursery","regular exercise"]
+  "Architecture and buildings": ["dome","palace","fort","castle","glasshouse","pyramid","log cabin","lighthouse","hut","skyscraper","sculpture"],
+  "Homes": ["semi-detached house","duplex","terraced house","town house","row house","bungalow","thatched cottage","mobile home","houseboat","block of flats","apartment building","condominium","chimney","bedroom","basement","landlord","tenant","rent","lease","neighborhood","suburb","sofa","coffee table","dormitory","story","kitchen","refrigerator","microwave","ground floor","oven","hallway","insurance"]
 };
 const ALL = Object.values(GROUPS).flat();
 const REPS = 5;
