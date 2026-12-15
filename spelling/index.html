@@ -1,85 +1,172 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Spelling Practice</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥗</text></svg>">
+<title>IELTS Spelling Practice</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23c6613f'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Georgia,serif'>Aa</text></svg>">
+<script>
+// apply saved theme before paint (default: light)
+try { var t = localStorage.getItem("spell-theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+</script>
 <style>
-:root{--bg:#f6f7f4;--card:#fff;--text:#1d2a1f;--muted:#6b7a6e;--accent:#2f8f4e;--accent-text:#fff;--bad:#c0392b;--good:#2f8f4e;--border:#dfe5dc;--chip:#eaf2ea;--key:#dfe6dd}
-@media (prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b231e;--text:#e8efe9;--muted:#94a398;--accent:#4cc275;--accent-text:#07200f;--bad:#ff6b5b;--good:#4cc275;--border:#2c382f;--chip:#243029;--key:#2e3b32}}
+:root{
+  --bg:#faf9f5;--card:#ffffff;--text:#141413;--muted:#6f6e68;
+  --accent:#c6613f;--accent-hover:#b0532f;--accent-text:#ffffff;--tint:#f8e9e1;--tint-text:#8f3f22;
+  --good:#3f7d4e;--bad:#b9452f;--border:#e8e6dc;--chip:#f0eee6;--key:#ece9df;--key-active:#ddd9cb;
+  --shadow:0 1px 2px rgba(20,20,19,.04),0 8px 24px rgba(20,20,19,.05);
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+}
+[data-theme="dark"]{
+  --bg:#262624;--card:#30302e;--text:#faf9f5;--muted:#a5a49b;
+  --accent:#d97757;--accent-hover:#e48a6c;--accent-text:#1f1e1d;--tint:#413129;--tint-text:#f0b49c;
+  --good:#7fc08e;--bad:#ff8a73;--border:#43423e;--chip:#3a3936;--key:#41403c;--key-active:#55534d;
+  --shadow:0 1px 2px rgba(0,0,0,.2),0 8px 24px rgba(0,0,0,.2);
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:1.5rem;margin:8px 0 4px}
-p.sub{color:var(--muted);margin:0 0 16px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px}
-label.t{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.chip{border:1px solid var(--border);background:var(--chip);color:var(--text);padding:8px 12px;border-radius:999px;font-size:.9rem;cursor:pointer}
-.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
-button{font:inherit}
-.btn{background:var(--accent);color:var(--accent-text);border:0;border-radius:12px;padding:14px 18px;font-weight:600;font-size:1rem;cursor:pointer;width:100%}
-.btn.sec{background:var(--chip);color:var(--text);border:1px solid var(--border)}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:600px;margin:0 auto;padding:16px 16px 40px}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+
+/* header */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:6px 0 18px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--accent);color:var(--accent-text);display:grid;place-items:center;font-family:var(--serif);font-size:1.1rem;font-weight:700;letter-spacing:-.02em}
+h1{font-family:var(--serif);font-weight:600;font-size:1.35rem;line-height:1.15;margin:0;letter-spacing:-.01em}
+p.sub{color:var(--muted);margin:2px 0 0;font-size:.85rem}
+.theme{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:1.05rem;display:grid;place-items:center}
+.theme:hover{background:var(--chip)}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin:0 0 10px}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.sec-head label.t{margin:0}
+.mini{background:none;border:0;color:var(--accent);font-size:.85rem;font-weight:600;cursor:pointer;padding:2px 4px}
+.mini:hover{text-decoration:underline}
+.divider{height:1px;background:var(--border);margin:18px 0}
+
+/* mode cards */
+.modes{display:grid;gap:8px}
+.mode{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);cursor:pointer;transition:border-color .15s,background .15s}
+.mode:hover{border-color:var(--accent)}
+.mode b{font-size:.98rem}
+.mode span{font-size:.83rem;color:var(--muted)}
+.mode[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+.mode[aria-pressed=true] b{color:var(--tint-text)}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--border);background:var(--card);padding:8px 13px;border-radius:999px;font-size:.88rem;cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.chip small{opacity:.75;margin-left:4px}
+
+/* buttons */
+.btn{background:var(--accent);color:var(--accent-text);border:0;border-radius:12px;padding:14px 18px;font-weight:600;font-size:1rem;cursor:pointer;width:100%;transition:background .15s}
+.btn:hover{background:var(--accent-hover)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sec{background:var(--card);color:var(--text);border:1.5px solid var(--border)}
+.btn.sec:hover{background:var(--chip)}
 .row{display:flex;gap:10px}
 .row>*{flex:1}
-.hidden{display:none!important}
-.top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.9rem;margin-bottom:10px}
-.bar{height:6px;background:var(--chip);border-radius:6px;overflow:hidden;margin-bottom:16px}
-.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
-.prompt{text-align:center;padding:6px 0 12px}
-.speak{width:72px;height:72px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-text);font-size:1.8rem;cursor:pointer}
-.pattern{font-family:ui-monospace,Menlo,monospace;font-size:1.15rem;letter-spacing:.12em;margin-top:12px;word-break:break-word}
-.showword{font-size:2rem;font-weight:700;margin:10px 0}
-.answer{min-height:3.6rem;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:1.5rem;font-weight:600;border:2px solid var(--border);border-radius:12px;background:var(--bg);padding:10px 12px;margin-bottom:10px;word-break:break-word;white-space:pre-wrap;letter-spacing:.04em;user-select:none;-webkit-user-select:none}
+.link{background:none;border:0;color:var(--muted);font-size:.85rem;cursor:pointer;padding:6px}
+.link:hover{color:var(--text);text-decoration:underline}
+
+/* progress */
+.meter{height:6px;background:var(--chip);border-radius:6px;overflow:hidden;margin-top:14px}
+.meter>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.mastery{color:var(--muted);font-size:.83rem;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+
+/* quiz */
+.qtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:.9rem;color:var(--muted)}
+.back{background:none;border:0;padding:6px 8px 6px 0;color:var(--text);font-weight:600;cursor:pointer;font-size:.92rem}
+.back:hover{color:var(--accent)}
+.qtop .mid{font-weight:500}
+.qtop .score{font-weight:600;color:var(--good);min-width:44px;text-align:right}
+.bar{height:6px;background:var(--chip);border-radius:6px;overflow:hidden;margin-bottom:18px}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.prompt{text-align:center;padding:4px 0 12px;min-height:128px}
+.speak{width:68px;height:68px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-text);font-size:1.6rem;cursor:pointer;box-shadow:0 6px 16px rgba(198,97,63,.28);transition:transform .1s}
+.speak:active{transform:scale(.95)}
+.pattern{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.1rem;letter-spacing:.12em;margin-top:14px;word-break:break-word;color:var(--muted)}
+.showword{font-family:var(--serif);font-size:2rem;font-weight:600;margin:14px 0 6px}
+.answer{min-height:3.8rem;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:1.5rem;font-weight:600;border:2px solid var(--border);border-radius:14px;background:var(--bg);padding:10px 12px;margin-bottom:10px;word-break:break-word;white-space:pre-wrap;letter-spacing:.03em;user-select:none;-webkit-user-select:none}
 .answer.on{border-color:var(--accent)}
 .answer.on::after{content:"";display:inline-block;width:2px;height:1.5rem;background:var(--accent);margin-left:2px;animation:blink 1s steps(1) infinite}
-.answer .ph{color:var(--muted);font-weight:400;font-size:1.1rem;letter-spacing:0}
+.answer .ph{color:var(--muted);font-weight:400;font-size:1.05rem;letter-spacing:0}
 .answer.shake{animation:shake .3s}
 @keyframes blink{50%{opacity:0}}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.fb{text-align:center;font-size:1.05rem;min-height:1.5em;margin-bottom:10px;font-weight:600}
+.fb{text-align:center;font-size:1rem;min-height:1.5em;margin-bottom:10px;font-weight:600}
 .fb.good{color:var(--good)}.fb.bad{color:var(--bad)}
-.diff{font-family:ui-monospace,Menlo,monospace;font-size:1.4rem;letter-spacing:.05em}
+.diff{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.35rem;letter-spacing:.05em}
 .diff .ok{color:var(--good)}.diff .no{color:var(--bad);text-decoration:underline}
-.kb{margin:4px 0 12px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+
+/* keyboard */
+.kb{margin:6px 0 14px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .kb .kr{display:flex;gap:5px;margin-bottom:6px;justify-content:center}
-.key{flex:1;min-width:0;height:48px;border:0;border-radius:8px;background:var(--key);color:var(--text);font-size:1.05rem;font-weight:600;text-transform:uppercase;cursor:pointer;padding:0;touch-action:manipulation}
-.key:active{filter:brightness(.85)}
-.key.wide{flex:1.5;font-size:.8rem}
+.key{flex:1;min-width:0;height:48px;border:0;border-radius:9px;background:var(--key);color:var(--text);font-size:1.05rem;font-weight:600;text-transform:uppercase;cursor:pointer;padding:0;touch-action:manipulation;transition:background .08s}
+.key:active{background:var(--key-active)}
+.key.wide{flex:1.6;font-size:.72rem;letter-spacing:.02em}
 .key.enter{background:var(--accent);color:var(--accent-text)}
-.key.space{flex:5;font-size:.8rem}
+.key.space{flex:5;font-size:.75rem;letter-spacing:.06em}
 .key.half{flex:.5;visibility:hidden}
-.big{font-size:3rem;text-align:center;font-weight:700;margin:6px 0}
-.list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+
+/* results */
+.big{font-family:var(--serif);font-size:3.2rem;text-align:center;font-weight:600;margin:4px 0 2px}
+.rsub{text-align:center;color:var(--muted);margin-bottom:16px}
+.list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px}
 .list span{background:var(--chip);border-radius:8px;padding:5px 10px;font-size:.9rem}
-.mastery{color:var(--muted);font-size:.85rem;margin-top:10px;text-align:center}
-.link{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:6px}
+.foot{text-align:center;color:var(--muted);font-size:.78rem;margin-top:6px}
 </style>
 </head>
 <body>
 <main>
-<h1>🥗 IELTS Spelling Practice</h1>
-<p class="sub">IELTS vocabulary</p>
+<header class="nav">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">Aa</div>
+    <div>
+      <h1>IELTS Spelling Practice</h1>
+      <p class="sub">IELTS vocabulary</p>
+    </div>
+  </div>
+  <button class="theme" id="theme" aria-label="Switch light/dark theme" title="Switch theme">☾</button>
+</header>
 
 <!-- Setup -->
 <section id="setup" class="card">
-  <label class="t">Mode</label>
-  <div class="chips" id="modes">
-    <button class="chip" data-mode="listen" aria-pressed="true">🔊 Listen &amp; spell</button>
-    <button class="chip" data-mode="look" aria-pressed="false">👀 Look, cover, write</button>
-    <button class="chip" data-mode="hint" aria-pressed="false">🔤 Letter hints</button>
+  <label class="t">1 · Choose a mode</label>
+  <div class="modes" id="modes">
+    <button class="mode" data-mode="listen" aria-pressed="true"><b>🔊 Listen &amp; spell</b><span>Hear the word, then type it</span></button>
+    <button class="mode" data-mode="look" aria-pressed="false"><b>👀 Look, cover, write</b><span>Memorise the word, then write it from memory</span></button>
+    <button class="mode" data-mode="hint" aria-pressed="false"><b>🔤 Letter hints</b><span>See the word’s shape and reveal letters as you need them</span></button>
   </div>
-  <label class="t">Word groups</label>
+
+  <div class="divider"></div>
+
+  <div class="sec-head">
+    <label class="t">2 · Choose word groups</label>
+    <span><button class="mini" id="selAll">Select all</button><button class="mini" id="selNone">Clear</button></span>
+  </div>
   <div class="chips" id="groups"></div>
+
+  <div class="divider"></div>
+
   <button class="btn" id="start">Start practice</button>
-  <div class="mastery" id="mastery"></div>
-  <div style="text-align:center;margin-top:6px"><button class="link" id="reset">Reset progress</button></div>
+  <div class="meter"><i id="meter"></i></div>
+  <div class="mastery"><span id="mastery"></span><button class="link" id="reset">Reset progress</button></div>
 </section>
 
 <!-- Quiz -->
 <section id="quiz" class="card hidden">
-  <div class="top"><span id="count"></span><span id="score"></span></div>
+  <div class="qtop">
+    <button class="back" id="exit">‹ Exit</button>
+    <span class="mid" id="count"></span>
+    <span class="score" id="score"></span>
+  </div>
   <div class="bar"><i id="prog"></i></div>
   <div class="prompt">
     <div id="listenBox"><button class="speak" id="speak" aria-label="Hear the word">🔊</button></div>
@@ -97,13 +184,14 @@ button{font:inherit}
     <button class="btn sec" id="hintBtn">Hint</button>
     <button class="btn" id="check">Check</button>
   </div>
-  <div style="text-align:center;margin-top:8px"><button class="link" id="quit">End practice</button></div>
+  <div style="text-align:center;margin-top:8px"><button class="link" id="quit">End practice &amp; see score</button></div>
 </section>
 
 <!-- Results -->
 <section id="results" class="card hidden">
-  <label class="t">Round complete</label>
+  <label class="t" style="text-align:center">Round complete</label>
   <div class="big" id="final"></div>
+  <div class="rsub" id="rsub">first-try correct</div>
   <div id="missedWrap" class="hidden">
     <label class="t">Words to practise again</label>
     <div class="list" id="missedList"></div>
@@ -111,6 +199,8 @@ button{font:inherit}
   </div>
   <button class="btn sec" id="home">Back to start</button>
 </section>
+
+<div class="foot">Your progress is saved on this device.</div>
 </main>
 
 <script>
@@ -129,12 +219,25 @@ let mode = "listen", selected = new Set(Object.keys(GROUPS));
 let queue = [], idx = 0, correct = 0, missed = [], attempts = 0, hintLevel = 0, current = "", locked = false, lookTimeout = null;
 let typed = "", inputEnabled = false;
 
+// ---------- theme ----------
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  $("theme").textContent = t === "dark" ? "☀︎" : "☾";
+  try { localStorage.setItem("spell-theme", t); } catch (e) {}
+}
+$("theme").onclick = () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+$("theme").textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "☀︎" : "☾";
+
 // progress (best effort; storage may be unavailable)
 let progress = {};
 try { progress = JSON.parse(localStorage.getItem("spell-progress") || "{}"); } catch (e) { progress = {}; }
 function save(){ try { localStorage.setItem("spell-progress", JSON.stringify(progress)); } catch (e) {} }
 function mastered(w){ return (progress[w] || 0) >= 2; }
-function showMastery(){ const n = ALL.filter(mastered).length; $("mastery").textContent = n + " of " + ALL.length + " words mastered (spelled right twice)"; }
+function showMastery(){
+  const n = ALL.filter(mastered).length;
+  $("mastery").textContent = n + " of " + ALL.length + " words mastered";
+  $("meter").style.width = (n / ALL.length * 100) + "%";
+}
 
 // ---------- on-screen keyboard ----------
 const ROWS = [
@@ -187,25 +290,30 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- setup UI ----------
-const gEl = $("groups");
+const gEl = $("groups"), chipEls = {};
+function updateStart(){
+  const n = [...selected].reduce((s, g) => s + GROUPS[g].length, 0);
+  $("start").disabled = n === 0;
+  $("start").textContent = n ? "Start practice · " + n + " words" : "Select a word group to start";
+}
+function syncChips(){ for (const g in chipEls) chipEls[g].setAttribute("aria-pressed", selected.has(g)); updateStart(); }
 for (const g of Object.keys(GROUPS)) {
   const b = document.createElement("button");
   b.className = "chip"; b.setAttribute("aria-pressed", "true");
-  b.textContent = g + " (" + GROUPS[g].length + ")";
-  b.onclick = () => {
-    if (selected.has(g)) { if (selected.size > 1) selected.delete(g); } else selected.add(g);
-    b.setAttribute("aria-pressed", selected.has(g));
-  };
-  gEl.appendChild(b);
+  b.innerHTML = g + " <small>" + GROUPS[g].length + "</small>";
+  b.onclick = () => { if (selected.has(g)) selected.delete(g); else selected.add(g); syncChips(); };
+  chipEls[g] = b; gEl.appendChild(b);
 }
-document.querySelectorAll("#modes .chip").forEach(b => b.onclick = () => {
+$("selAll").onclick = () => { selected = new Set(Object.keys(GROUPS)); syncChips(); };
+$("selNone").onclick = () => { selected = new Set(); syncChips(); };
+document.querySelectorAll("#modes .mode").forEach(b => b.onclick = () => {
   mode = b.dataset.mode;
-  document.querySelectorAll("#modes .chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll("#modes .mode").forEach(x => x.setAttribute("aria-pressed", x === b));
 });
 
 function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function norm(s){ return s.toLowerCase().replace(/\s+/g, " ").trim(); }
-function show(id){ ["setup","quiz","results"].forEach(s => $(s).classList.toggle("hidden", s !== id)); }
+function show(id){ ["setup","quiz","results"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
 
 function speak(text){
   if (!("speechSynthesis" in window)) return;
@@ -310,24 +418,33 @@ function finish(){
   clearTimeout(lookTimeout);
   inputEnabled = false;
   $("prog").style.width = "100%";
+  const done = Math.min(idx + (locked ? 1 : 0), queue.length);
   $("final").textContent = correct + " / " + queue.length;
   $("missedWrap").classList.toggle("hidden", missed.length === 0);
   $("missedList").innerHTML = "";
   missed.forEach(w => { const s = document.createElement("span"); s.textContent = w; $("missedList").appendChild(s); });
   show("results");
 }
+function goHome(){
+  clearTimeout(lookTimeout);
+  inputEnabled = false;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  showMastery(); show("setup");
+}
 
 $("start").onclick = () => {
   const words = [...selected].flatMap(g => GROUPS[g]);
-  begin(words);
+  if (words.length) begin(words);
 };
 $("check").onclick = check;
 $("hintBtn").onclick = hint;
 $("speak").onclick = () => speak(current);
+$("exit").onclick = goHome;
 $("quit").onclick = () => { clearTimeout(lookTimeout); if ("speechSynthesis" in window) speechSynthesis.cancel(); finish(); };
 $("again").onclick = () => begin(missed.slice());
-$("home").onclick = () => { showMastery(); show("setup"); };
+$("home").onclick = goHome;
 $("reset").onclick = () => { progress = {}; save(); showMastery(); };
+updateStart();
 showMastery();
 </script>
 </body>
