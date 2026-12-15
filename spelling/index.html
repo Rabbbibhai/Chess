@@ -40,8 +40,8 @@ p.sub{color:var(--muted);margin:2px 0 0;font-size:.85rem}
 .theme:hover{background:var(--chip)}
 
 /* tabs */
-.tabs{display:flex;gap:4px;background:var(--chip);padding:4px;border-radius:12px;margin-bottom:16px}
-.tab{flex:1;border:0;background:none;padding:10px 8px;border-radius:9px;font-weight:600;font-size:.88rem;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs{display:flex;gap:3px;background:var(--chip);padding:4px;border-radius:12px;margin-bottom:16px}
+.tab{flex:1;border:0;background:none;padding:10px 4px;border-radius:9px;font-weight:600;font-size:.8rem;color:var(--muted);cursor:pointer;white-space:nowrap}
 .tab[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(20,20,19,.1)}
 
 /* cards */
@@ -125,8 +125,12 @@ input:focus{outline:none;border-color:var(--accent)}
 .speak{width:68px;height:68px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-text);font-size:1.6rem;cursor:pointer;box-shadow:0 6px 16px rgba(198,97,63,.28);transition:transform .1s}
 .speak:active{transform:scale(.95)}
 .pattern{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.1rem;letter-spacing:.12em;margin-top:14px;word-break:break-word;color:var(--muted)}
-.showword{font-family:var(--serif);font-size:2rem;font-weight:600;margin:14px 0 6px}
-.answer{min-height:3.8rem;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:1.5rem;font-weight:600;border:2px solid var(--border);border-radius:14px;background:var(--bg);padding:10px 12px;margin-bottom:10px;word-break:break-word;white-space:pre-wrap;letter-spacing:.03em;user-select:none;-webkit-user-select:none}
+.pattern.filled{font-family:var(--serif);font-size:1.7rem;font-weight:600;letter-spacing:0;color:var(--text)}
+.showword{font-family:var(--serif);font-size:2rem;font-weight:600;margin:14px 0 6px;letter-spacing:0;word-break:break-word}
+.dots{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);transition:all .15s}
+.dots span.on{background:var(--accent);border-color:var(--accent)}
+.answer{min-height:3.8rem;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:1.5rem;font-weight:600;border:2px solid var(--border);border-radius:14px;background:var(--bg);padding:10px 12px;margin-bottom:10px;word-break:break-word;white-space:pre-wrap;letter-spacing:0;user-select:none;-webkit-user-select:none}
 .answer.on{border-color:var(--accent)}
 .answer.on::after{content:"";display:inline-block;width:2px;height:1.5rem;background:var(--accent);margin-left:2px;animation:blink 1s steps(1) infinite}
 .answer .ph{color:var(--muted);font-weight:400;font-size:1.05rem;letter-spacing:0}
@@ -135,7 +139,7 @@ input:focus{outline:none;border-color:var(--accent)}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .fb{text-align:center;font-size:1rem;min-height:1.5em;margin-bottom:10px;font-weight:600}
 .fb.good{color:var(--good)}.fb.bad{color:var(--bad)}
-.diff{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.35rem;letter-spacing:.05em}
+.diff{font-family:var(--serif);font-size:1.5rem;letter-spacing:0}
 .diff .ok{color:var(--good)}.diff .no{color:var(--bad);text-decoration:underline}
 
 /* keyboard */
@@ -171,6 +175,7 @@ input:focus{outline:none;border-color:var(--accent)}
 
 <nav class="tabs" id="tabs" role="tablist">
   <button class="tab" id="tabPractice" role="tab" aria-selected="true">Practice</button>
+  <button class="tab" id="tabDrill" role="tab" aria-selected="false">Drill</button>
   <button class="tab" id="tabWords" role="tab" aria-selected="false">Word list</button>
   <button class="tab" id="tabMine" role="tab" aria-selected="false">My words</button>
 </nav>
@@ -197,6 +202,18 @@ input:focus{outline:none;border-color:var(--accent)}
   <button class="btn" id="start">Start practice</button>
   <div class="meter"><i id="meter"></i></div>
   <div class="mastery"><span id="mastery"></span><button class="link" id="reset">Reset progress</button></div>
+</section>
+
+<!-- Drill -->
+<section id="drill" class="card hidden">
+  <p class="intro">See a word and type it 5 times to unlock the next one. A good way to lock in the spelling.</p>
+  <div class="sec-head" style="margin-top:16px">
+    <label class="t">Choose words to drill</label>
+    <span><button class="mini" id="drAll">Select all</button><button class="mini" id="drNone">Clear</button></span>
+  </div>
+  <div class="chips" id="drillGroups"></div>
+  <div class="divider"></div>
+  <button class="btn" id="drillStart">Start drill</button>
 </section>
 
 <!-- Word list -->
@@ -243,6 +260,7 @@ input:focus{outline:none;border-color:var(--accent)}
   <div class="prompt">
     <div id="listenBox"><button class="speak" id="speak" aria-label="Hear the word">🔊</button></div>
     <div id="lookBox" class="hidden"><div class="showword" id="showword"></div><div style="color:var(--muted)" id="lookTimer"></div></div>
+    <div class="dots hidden" id="dots" aria-hidden="true"></div>
     <div class="pattern" id="pattern"></div>
   </div>
 
@@ -286,10 +304,12 @@ const GROUPS = {
   "Health": ["nuts","egg yolk","liver","medicine","treatment","remedy","nursing care","nursery","regular exercise"]
 };
 const ALL = Object.values(GROUPS).flat();
+const REPS = 5;
 const $ = id => document.getElementById(id);
 let mode = "listen", selected = new Set(Object.keys(GROUPS));
 let queue = [], idx = 0, correct = 0, missed = [], attempts = 0, hintLevel = 0, current = "", locked = false, lookTimeout = null;
 let typed = "", inputEnabled = false;
+let drilling = false, reps = 0, drillSel = new Set(Object.keys(GROUPS));
 
 // ---------- theme ----------
 function applyTheme(t){
@@ -400,13 +420,45 @@ document.querySelectorAll("#modes .mode").forEach(b => b.onclick = () => {
 function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function norm(s){ return s.toLowerCase().replace(/\s+/g, " ").trim(); }
 function show(id){
-  ["setup","words","mine","quiz","results"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  ["setup","drill","words","mine","quiz","results"].forEach(s => $(s).classList.toggle("hidden", s !== id));
   $("tabs").classList.toggle("hidden", id === "quiz");
-  $("tabPractice").setAttribute("aria-selected", id !== "words" && id !== "mine");
+  $("tabPractice").setAttribute("aria-selected", id === "setup" || id === "results");
+  $("tabDrill").setAttribute("aria-selected", id === "drill");
   $("tabWords").setAttribute("aria-selected", id === "words");
   $("tabMine").setAttribute("aria-selected", id === "mine");
   window.scrollTo(0, 0);
 }
+
+// ---------- drill setup ----------
+const drillEls = {};
+function drillWords(){
+  const out = new Set();
+  drillSel.forEach(g => (g === "__mine" ? [...picked] : GROUPS[g]).forEach(w => out.add(w)));
+  return [...out];
+}
+function updateDrillStart(){
+  const n = drillWords().length;
+  $("drillStart").disabled = n === 0;
+  $("drillStart").textContent = n ? "Start drill · " + n + " words" : "Select words to start";
+}
+function renderDrillChips(){
+  const wrap = $("drillGroups");
+  wrap.innerHTML = "";
+  const keys = Object.keys(GROUPS).concat(picked.size ? ["__mine"] : []);
+  if (!picked.size) drillSel.delete("__mine");
+  keys.forEach(g => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.innerHTML = (g === "__mine" ? "My picked words" : g) + " <small>" + (g === "__mine" ? picked.size : GROUPS[g].length) + "</small>";
+    b.setAttribute("aria-pressed", drillSel.has(g));
+    b.onclick = () => { if (drillSel.has(g)) drillSel.delete(g); else drillSel.add(g); b.setAttribute("aria-pressed", drillSel.has(g)); updateDrillStart(); };
+    drillEls[g] = b; wrap.appendChild(b);
+  });
+  updateDrillStart();
+}
+function openDrill(){ drilling = false; renderDrillChips(); show("drill"); }
+$("drAll").onclick = () => { drillSel = new Set(Object.keys(GROUPS).concat(picked.size ? ["__mine"] : [])); renderDrillChips(); };
+$("drNone").onclick = () => { drillSel = new Set(); renderDrillChips(); };
 
 // ---------- word list ----------
 function renderWordList(){
@@ -532,23 +584,57 @@ function speak(text){
   u.lang = "en-GB"; u.rate = 0.85;
   speechSynthesis.speak(u);
 }
+// blanks like "_ _ _ _" (letters spaced out only while they are still hidden)
 function pattern(w, reveal){
   return w.split("").map((c, i) => c === " " ? "  " : c === "-" ? "-" : (i < reveal ? c : "_")).join(" ");
 }
+// once answered, show the word normally: "landlocked", not "l a n d l o c k e d"
+function fillPattern(){
+  const p = $("pattern");
+  p.textContent = current;
+  p.classList.add("filled");
+}
 
 function begin(words){
+  drilling = false;
   queue = shuffle(words); idx = 0; correct = 0; missed = [];
   show("quiz"); loadWord();
 }
+function beginDrill(words){
+  drilling = true;
+  queue = shuffle(words); idx = 0; correct = 0; missed = [];
+  show("quiz"); loadWord();
+}
+function renderDots(){
+  const d = $("dots");
+  d.innerHTML = "";
+  for (let i = 0; i < REPS; i++) { const s = document.createElement("span"); if (i < reps) s.className = "on"; d.appendChild(s); }
+}
 function loadWord(){
   clearTimeout(lookTimeout);
-  current = queue[idx]; attempts = 0; hintLevel = 0; locked = false;
+  current = queue[idx]; attempts = 0; hintLevel = 0; locked = false; reps = 0;
   $("count").textContent = "Word " + (idx + 1) + " of " + queue.length;
   $("score").textContent = "✓ " + correct;
   $("prog").style.width = (idx / queue.length * 100) + "%";
   typed = ""; inputEnabled = true; renderAnswer();
   $("fb").textContent = ""; $("fb").className = "fb";
   $("check").textContent = "Check";
+  $("pattern").classList.remove("filled");
+
+  if (drilling) {
+    $("listenBox").classList.add("hidden");
+    $("lookBox").classList.remove("hidden");
+    $("showword").textContent = current;
+    $("lookTimer").textContent = "Type it " + REPS + " times to move on · tap the word to hear it";
+    $("dots").classList.remove("hidden"); renderDots();
+    $("pattern").textContent = "";
+    $("hintBtn").classList.add("hidden");
+    $("quit").textContent = "End drill & see score";
+    return;
+  }
+
+  $("dots").classList.add("hidden");
+  $("quit").textContent = "End practice & see score";
   $("hintBtn").classList.remove("hidden");
   $("listenBox").classList.toggle("hidden", mode === "look");
   $("lookBox").classList.toggle("hidden", mode !== "look");
@@ -586,9 +672,32 @@ function next(){
   if (idx >= queue.length) return finish();
   loadWord();
 }
+function checkDrill(){
+  const guess = norm(typed);
+  if (!guess) return;
+  const fb = $("fb");
+  if (guess === current.toLowerCase()) {
+    reps++; renderDots();
+    typed = ""; renderAnswer();
+    if (reps >= REPS) {
+      correct++;
+      $("score").textContent = "✓ " + correct;
+      fb.className = "fb good"; fb.textContent = "✓ Done — " + REPS + " out of " + REPS + "!";
+      locked = true; inputEnabled = false; renderAnswer();
+      $("check").textContent = "Next word →";
+    } else {
+      fb.className = "fb good"; fb.textContent = "✓ " + reps + " of " + REPS;
+    }
+  } else {
+    fb.className = "fb bad"; fb.textContent = "Not quite — compare with the word above and try again";
+    const a = $("answer"); a.classList.remove("shake"); void a.offsetWidth; a.classList.add("shake");
+    typed = ""; renderAnswer();
+  }
+}
 function check(){
   if (locked) { next(); return; }
   if (!inputEnabled) return;
+  if (drilling) { checkDrill(); return; }
   const guess = norm(typed);
   if (!guess) return;
   const fb = $("fb");
@@ -598,7 +707,7 @@ function check(){
     save();
     fb.className = "fb good"; fb.textContent = attempts === 0 ? "✓ Correct!" : "✓ Got it — keep practising this one";
     $("score").textContent = "✓ " + correct;
-    $("pattern").textContent = pattern(current, current.length); // fill in the gaps
+    fillPattern(); // show the finished word normally
     locked = true; inputEnabled = false; renderAnswer(); $("hintBtn").classList.add("hidden");
     $("check").textContent = "Next →";
     return;
@@ -613,7 +722,7 @@ function check(){
   } else {
     fb.className = "fb bad";
     fb.innerHTML = '<div class="diff">' + diffHTML(guess, current) + '</div><div style="font-weight:400;font-size:.9rem;margin-top:6px">Correct spelling shown above</div>';
-    $("pattern").textContent = pattern(current, current.length); // fill in the gaps
+    fillPattern();
     locked = true; inputEnabled = false; renderAnswer(); $("hintBtn").classList.add("hidden");
     $("check").textContent = "Next →";
   }
@@ -629,7 +738,9 @@ function finish(){
   inputEnabled = false;
   $("prog").style.width = "100%";
   $("final").textContent = correct + " / " + queue.length;
-  $("missedWrap").classList.toggle("hidden", missed.length === 0);
+  $("rsub").textContent = drilling ? "words completed" : "first-try correct";
+  $("home").textContent = drilling ? "Back to drill" : "Back to start";
+  $("missedWrap").classList.toggle("hidden", drilling || missed.length === 0);
   $("missedList").innerHTML = "";
   missed.forEach(w => { const s = document.createElement("span"); s.textContent = w; $("missedList").appendChild(s); });
   show("results");
@@ -640,12 +751,19 @@ function goHome(){
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   showMastery(); show("setup");
 }
+function leave(){
+  if (drilling) { clearTimeout(lookTimeout); inputEnabled = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); openDrill(); }
+  else goHome();
+}
 
 $("start").onclick = () => {
   const words = [...selected].flatMap(g => GROUPS[g]);
   if (words.length) begin(words);
 };
+$("drillStart").onclick = () => { const w = drillWords(); if (w.length) beginDrill(w); };
+$("showword").onclick = () => { if (drilling) speak(current); };
 $("tabPractice").onclick = goHome;
+$("tabDrill").onclick = openDrill;
 $("tabWords").onclick = () => { renderWordList(); show("words"); };
 $("tabMine").onclick = () => { setMsg(""); renderMineList(); updatePickBar(); show("mine"); };
 $("addBtn").onclick = addWord;
@@ -656,10 +774,10 @@ $("pickGo").onclick = () => { if (picked.size) begin([...picked]); };
 $("check").onclick = check;
 $("hintBtn").onclick = hint;
 $("speak").onclick = () => speak(current);
-$("exit").onclick = goHome;
+$("exit").onclick = leave;
 $("quit").onclick = () => { clearTimeout(lookTimeout); if ("speechSynthesis" in window) speechSynthesis.cancel(); finish(); };
 $("again").onclick = () => begin(missed.slice());
-$("home").onclick = goHome;
+$("home").onclick = leave;
 $("reset").onclick = () => { progress = {}; save(); showMastery(); };
 updateStart();
 showMastery();
