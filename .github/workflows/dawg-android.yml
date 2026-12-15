@@ -1,0 +1,96 @@
+name: Build DAWG IT APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dawg-it, main]
+    paths:
+      - "dawg-it/app/**"
+      - "dawg-it/*.kts"
+      - "dawg-it/gradle.properties"
+      - ".github/workflows/dawg-android.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dawgit-build
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Create signing key (first run only)
+        id: key
+        run: |
+          if [ ! -f dawg-it/keystore/dawgit.jks ]; then
+            mkdir -p dawg-it/keystore
+            keytool -genkeypair -keystore dawg-it/keystore/dawgit.jks -alias dawgit \
+              -keyalg RSA -keysize 2048 -validity 36500 \
+              -storepass dawgitkey123 -keypass dawgitkey123 \
+              -dname "CN=DawgIt, OU=DawgIt, O=DawgIt, C=US"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add dawg-it/keystore/dawgit.jks
+            git commit -m "chore: add DAWG IT signing key [skip ci]" || true
+            git push || echo "WARNING: could not push keystore"
+          fi
+
+      - name: Build release APK
+        id: build
+        working-directory: dawg-it
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee ../build.log
+
+      - name: Report status and errors to the repo
+        if: always()
+        run: |
+          set +e
+          {
+            echo "key step: ${{ steps.key.outcome }}"
+            echo "build step: ${{ steps.build.outcome }}"
+            if [ -f build.log ]; then
+              grep -E "^e: |error:|What went wrong|Execution failed|Caused by|FAILED" -A4 build.log | head -200
+              echo "---- tail ----"
+              tail -40 build.log
+            else
+              echo "no build.log (build step did not start)"
+            fi
+          } > dawg-it/build-status.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dawg-it/build-status.txt
+          git commit -m "chore: DAWG IT build status [skip ci]"
+          git pull --rebase
+          git push
+          exit 0
+
+      - name: Rename APK
+        run: cp dawg-it/app/build/outputs/apk/release/app-release.apk DawgIt-${{ github.run_number }}.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DawgIt-apk
+          path: DawgIt-${{ github.run_number }}.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dawgit-build-${{ github.run_number }}
+          name: DAWG IT build ${{ github.run_number }}
+          files: DawgIt-${{ github.run_number }}.apk
+          prerelease: true
+          target_commitish: ${{ github.sha }}

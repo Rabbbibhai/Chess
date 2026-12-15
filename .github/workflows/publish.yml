@@ -6,7 +6,9 @@ on:
     paths-ignore:
       - "saucyfy/**"
       - "admin-web/**"
+      - "dawg-it/**"
       - ".github/workflows/build-android.yml"
+      - ".github/workflows/dawg-*.yml"
   workflow_dispatch:
 
 jobs:
