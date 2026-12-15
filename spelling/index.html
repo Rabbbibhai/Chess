@@ -27,7 +27,7 @@ try { var t = localStorage.getItem("spell-theme"); if (t === "dark" || t === "li
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:600px;margin:0 auto;padding:16px 16px 40px}
 button{font:inherit;color:inherit}
-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,.word:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hidden{display:none!important}
 
 /* header */
@@ -41,7 +41,7 @@ p.sub{color:var(--muted);margin:2px 0 0;font-size:.85rem}
 
 /* tabs */
 .tabs{display:flex;gap:4px;background:var(--chip);padding:4px;border-radius:12px;margin-bottom:16px}
-.tab{flex:1;border:0;background:none;padding:10px 12px;border-radius:9px;font-weight:600;font-size:.92rem;color:var(--muted);cursor:pointer}
+.tab{flex:1;border:0;background:none;padding:10px 8px;border-radius:9px;font-weight:600;font-size:.88rem;color:var(--muted);cursor:pointer;white-space:nowrap}
 .tab[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(20,20,19,.1)}
 
 /* cards */
@@ -75,17 +75,19 @@ label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.sec{background:var(--card);color:var(--text);border:1.5px solid var(--border)}
 .btn.sec:hover{background:var(--chip)}
+.btn.sm{width:auto;padding:11px 18px;font-size:.95rem}
 .row{display:flex;gap:10px}
 .row>*{flex:1}
 .link{background:none;border:0;color:var(--muted);font-size:.85rem;cursor:pointer;padding:6px}
 .link:hover{color:var(--text);text-decoration:underline}
+.link:disabled{opacity:.4;cursor:default;text-decoration:none}
 
 /* progress */
 .meter{height:6px;background:var(--chip);border-radius:6px;overflow:hidden;margin-top:14px}
 .meter>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 .mastery{color:var(--muted);font-size:.83rem;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
 
-/* word list */
+/* word list + my words */
 .intro{color:var(--muted);font-size:.88rem;margin:0 0 4px}
 .wgroup{padding:18px 0;border-top:1px solid var(--border)}
 .wgroup:first-of-type{border-top:0}
@@ -93,10 +95,23 @@ label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.
 .wgroup .meta{color:var(--muted);font-size:.8rem}
 .whead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
 .words{display:flex;flex-wrap:wrap;gap:6px}
-.word{border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:.9rem;cursor:pointer}
+.word{border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:.9rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;user-select:none;-webkit-user-select:none}
 .word:hover{border-color:var(--accent)}
 .word.done{background:var(--tint);border-color:transparent;color:var(--tint-text)}
 .word.done::after{content:" ✓";font-size:.75rem}
+.word.pick[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.word .x{font-size:1rem;line-height:1;opacity:.7;padding:0 2px}
+.word .x:hover{opacity:1}
+.field{display:flex;gap:8px;margin-bottom:6px}
+input[type=text],input[type=search]{flex:1;min-width:0;font:inherit;font-size:1rem;padding:11px 13px;border-radius:11px;border:1.5px solid var(--border);background:var(--bg);color:var(--text)}
+input::placeholder{color:var(--muted)}
+input:focus{outline:none;border-color:var(--accent)}
+.msg{min-height:1.3em;font-size:.83rem;color:var(--muted);margin-bottom:12px}
+.msg.err{color:var(--bad)}
+.msg.ok{color:var(--good)}
+.hint{color:var(--muted);font-size:.85rem;margin:0}
+.pickbar{position:sticky;bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(20,20,19,.14);margin-top:14px}
+.pickbar b{font-size:.92rem}
 
 /* quiz */
 .qtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:.9rem;color:var(--muted)}
@@ -157,6 +172,7 @@ label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.
 <nav class="tabs" id="tabs" role="tablist">
   <button class="tab" id="tabPractice" role="tab" aria-selected="true">Practice</button>
   <button class="tab" id="tabWords" role="tab" aria-selected="false">Word list</button>
+  <button class="tab" id="tabMine" role="tab" aria-selected="false">My words</button>
 </nav>
 
 <!-- Setup -->
@@ -187,6 +203,33 @@ label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.
 <section id="words" class="card hidden">
   <p class="intro">Every word, grouped by topic. Tap a word to hear it. Words you’ve mastered are marked ✓.</p>
   <div id="wordGroups"></div>
+</section>
+
+<!-- My words -->
+<section id="mine" class="card hidden">
+  <p class="intro">Hand-pick the words you want to practise, or add your own. Tap a word to select it.</p>
+
+  <label class="t" style="margin-top:16px">Add your own word</label>
+  <div class="field">
+    <input id="newWord" type="text" placeholder="e.g. accommodation" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" aria-label="Add your own word">
+    <button class="btn sm" id="addBtn">Add</button>
+  </div>
+  <div class="msg" id="addMsg"></div>
+
+  <label class="t">Find a word</label>
+  <div class="field">
+    <input id="filter" type="search" placeholder="Search all words…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Search words">
+  </div>
+
+  <div id="mineGroups"></div>
+
+  <div class="pickbar">
+    <b id="pickCount">0 words selected</b>
+    <span style="display:flex;align-items:center;gap:6px">
+      <button class="link" id="pickClear">Clear</button>
+      <button class="btn sm" id="pickGo">Practise ▸</button>
+    </span>
+  </div>
 </section>
 
 <!-- Quiz -->
@@ -268,6 +311,20 @@ function showMastery(){
   $("meter").style.width = (n / ALL.length * 100) + "%";
 }
 
+// my words: custom list + hand-picked selection (saved on this device)
+let custom = [], picked = new Set();
+try {
+  custom = JSON.parse(localStorage.getItem("spell-custom") || "[]");
+  picked = new Set(JSON.parse(localStorage.getItem("spell-picked") || "[]"));
+} catch (e) { custom = []; picked = new Set(); }
+{ const known = new Set(ALL.concat(custom)); picked = new Set([...picked].filter(w => known.has(w))); }
+function saveMine(){
+  try {
+    localStorage.setItem("spell-custom", JSON.stringify(custom));
+    localStorage.setItem("spell-picked", JSON.stringify([...picked]));
+  } catch (e) {}
+}
+
 // ---------- on-screen keyboard ----------
 const ROWS = [
   ["q","w","e","r","t","y","u","i","o","p"],
@@ -343,10 +400,11 @@ document.querySelectorAll("#modes .mode").forEach(b => b.onclick = () => {
 function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function norm(s){ return s.toLowerCase().replace(/\s+/g, " ").trim(); }
 function show(id){
-  ["setup","words","quiz","results"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  ["setup","words","mine","quiz","results"].forEach(s => $(s).classList.toggle("hidden", s !== id));
   $("tabs").classList.toggle("hidden", id === "quiz");
-  $("tabPractice").setAttribute("aria-selected", id !== "words");
+  $("tabPractice").setAttribute("aria-selected", id !== "words" && id !== "mine");
   $("tabWords").setAttribute("aria-selected", id === "words");
+  $("tabMine").setAttribute("aria-selected", id === "mine");
   window.scrollTo(0, 0);
 }
 
@@ -378,6 +436,93 @@ function renderWordList(){
     sec.appendChild(list);
     wrap.appendChild(sec);
   }
+}
+
+// ---------- my words (hand-pick + add your own) ----------
+function updatePickBar(){
+  const n = picked.size;
+  $("pickCount").textContent = n + (n === 1 ? " word" : " words") + " selected";
+  $("pickGo").disabled = n === 0;
+  $("pickClear").disabled = n === 0;
+}
+function setMsg(text, cls){ const m = $("addMsg"); m.textContent = text; m.className = "msg" + (cls ? " " + cls : ""); }
+
+function renderMineList(){
+  const q = $("filter").value.trim().toLowerCase();
+  const wrap = $("mineGroups");
+  wrap.innerHTML = "";
+  const groups = [["My own words", custom, true]].concat(Object.keys(GROUPS).map(g => [g, GROUPS[g], false]));
+  groups.forEach(([g, list, isCustom]) => {
+    const vis = list.filter(w => !q || w.toLowerCase().includes(q));
+    if (!vis.length && (q || !isCustom)) return;
+    const sec = document.createElement("div"); sec.className = "wgroup";
+    const head = document.createElement("div"); head.className = "whead";
+    const left = document.createElement("div");
+    const h = document.createElement("h2"); h.textContent = g;
+    const meta = document.createElement("div"); meta.className = "meta";
+    left.appendChild(h); left.appendChild(meta);
+    const acts = document.createElement("span");
+    const allB = document.createElement("button"); allB.className = "mini"; allB.textContent = "All";
+    const noneB = document.createElement("button"); noneB.className = "mini"; noneB.textContent = "None";
+    acts.appendChild(allB); acts.appendChild(noneB);
+    head.appendChild(left); if (vis.length) head.appendChild(acts);
+    sec.appendChild(head);
+
+    const box = document.createElement("div"); box.className = "words";
+    const pills = [];
+    const refreshMeta = () => { meta.textContent = list.filter(w => picked.has(w)).length + " of " + list.length + " selected"; };
+    if (!vis.length) {
+      const p = document.createElement("p"); p.className = "hint"; p.textContent = "Words you add above will appear here.";
+      sec.appendChild(p);
+    }
+    vis.forEach(w => {
+      const el = document.createElement("div");
+      el.className = "word pick"; el.setAttribute("role", "button"); el.tabIndex = 0;
+      el.setAttribute("aria-pressed", picked.has(w));
+      el.appendChild(document.createTextNode(w));
+      if (isCustom) {
+        const x = document.createElement("span"); x.className = "x"; x.textContent = "×";
+        x.setAttribute("aria-label", "Remove " + w); x.title = "Remove";
+        x.onclick = ev => {
+          ev.stopPropagation();
+          custom = custom.filter(c => c !== w); picked.delete(w); saveMine();
+          renderMineList(); updatePickBar();
+        };
+        el.appendChild(x);
+      }
+      const toggle = () => {
+        if (picked.has(w)) picked.delete(w); else picked.add(w);
+        el.setAttribute("aria-pressed", picked.has(w));
+        saveMine(); refreshMeta(); updatePickBar();
+      };
+      el.onclick = toggle;
+      el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } };
+      pills.push([w, el]);
+      box.appendChild(el);
+    });
+    allB.onclick = () => { pills.forEach(([w, el]) => { picked.add(w); el.setAttribute("aria-pressed", "true"); }); saveMine(); refreshMeta(); updatePickBar(); };
+    noneB.onclick = () => { pills.forEach(([w, el]) => { picked.delete(w); el.setAttribute("aria-pressed", "false"); }); saveMine(); refreshMeta(); updatePickBar(); };
+    refreshMeta();
+    if (vis.length) sec.appendChild(box);
+    wrap.appendChild(sec);
+  });
+}
+
+function addWord(){
+  const w = $("newWord").value.replace(/\s+/g, " ").trim();
+  if (!w) { setMsg("Type a word first.", "err"); return; }
+  if (!/^[A-Za-z][A-Za-z -]*$/.test(w)) { setMsg("Use letters, spaces and hyphens only.", "err"); return; }
+  const existing = ALL.concat(custom).find(x => x.toLowerCase() === w.toLowerCase());
+  if (existing) {
+    picked.add(existing); saveMine();
+    setMsg("“" + existing + "” is already in your lists — I’ve selected it for you.", "ok");
+  } else {
+    custom.push(w); picked.add(w); saveMine();
+    setMsg("Added “" + w + "” and selected it.", "ok");
+  }
+  $("newWord").value = "";
+  $("filter").value = "";
+  renderMineList(); updatePickBar();
 }
 
 function speak(text){
@@ -502,6 +647,12 @@ $("start").onclick = () => {
 };
 $("tabPractice").onclick = goHome;
 $("tabWords").onclick = () => { renderWordList(); show("words"); };
+$("tabMine").onclick = () => { setMsg(""); renderMineList(); updatePickBar(); show("mine"); };
+$("addBtn").onclick = addWord;
+$("newWord").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addWord(); } });
+$("filter").addEventListener("input", renderMineList);
+$("pickClear").onclick = () => { picked = new Set(); saveMine(); renderMineList(); updatePickBar(); };
+$("pickGo").onclick = () => { if (picked.size) begin([...picked]); };
 $("check").onclick = check;
 $("hintBtn").onclick = hint;
 $("speak").onclick = () => speak(current);
