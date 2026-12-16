@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · IELTS Spelling Practice</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23c6613f'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Georgia,serif'>Aa</text></svg>">
+<script>
+try { var t = localStorage.getItem("adm-theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+</script>
+<style>
+:root{
+  --bg:#faf9f5;--card:#ffffff;--text:#141413;--muted:#6f6e68;
+  --accent:#c6613f;--accent-hover:#b0532f;--accent-text:#ffffff;--tint:#f8e9e1;--tint-text:#8f3f22;
+  --good:#3f7d4e;--bad:#b9452f;--border:#e8e6dc;--chip:#f0eee6;
+  --shadow:0 1px 2px rgba(20,20,19,.04),0 8px 24px rgba(20,20,19,.05);
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+}
+[data-theme="dark"]{
+  --bg:#262624;--card:#30302e;--text:#faf9f5;--muted:#a5a49b;
+  --accent:#d97757;--accent-hover:#e48a6c;--accent-text:#1f1e1d;--tint:#413129;--tint-text:#f0b49c;
+  --good:#7fc08e;--bad:#ff8a73;--border:#43423e;--chip:#3a3936;
+  --shadow:0 1px 2px rgba(0,0,0,.2),0 8px 24px rgba(0,0,0,.2);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+
+.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 16px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--accent);color:var(--accent-text);display:grid;place-items:center;font-family:var(--serif);font-size:1.1rem;font-weight:700}
+h1{font-family:var(--serif);font-weight:600;font-size:1.25rem;line-height:1.15;margin:0}
+p.sub{color:var(--muted);margin:2px 0 0;font-size:.82rem}
+.icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:1.05rem;display:grid;place-items:center}
+.icon:hover{background:var(--chip)}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+h2{font-family:var(--serif);font-weight:600;font-size:1.1rem;margin:0 0 2px}
+.cap{color:var(--muted);font-size:.8rem;margin:0 0 14px}
+.btn{background:var(--accent);color:var(--accent-text);border:0;border-radius:12px;padding:13px 18px;font-weight:600;font-size:1rem;cursor:pointer;width:100%}
+.btn:hover{background:var(--accent-hover)}
+.btn:disabled{opacity:.5;cursor:wait}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--border);background:var(--card);padding:7px 14px;border-radius:999px;font-size:.86rem;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.link{background:none;border:0;color:var(--accent);font-weight:600;font-size:.88rem;cursor:pointer;padding:6px}
+.link:hover{text-decoration:underline}
+
+/* login */
+.login{max-width:380px;margin:56px auto 0;text-align:center}
+.login .logo{margin:0 auto 14px;width:52px;height:52px;font-size:1.4rem;border-radius:14px}
+.login input{width:100%;font:inherit;font-size:1.15rem;text-align:center;letter-spacing:.3em;padding:13px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);margin:14px 0 10px}
+.login input:focus{outline:none;border-color:var(--accent)}
+.err{color:var(--bad);font-size:.88rem;min-height:1.3em;margin-bottom:8px}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+@media(min-width:620px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.kpi .v{font-family:var(--serif);font-size:1.7rem;font-weight:600;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:.78rem;margin-top:4px}
+.insight{background:var(--tint);color:var(--tint-text);border-radius:14px;padding:12px 14px;font-size:.92rem;margin-bottom:14px}
+
+/* charts */
+.bars{display:flex;align-items:flex-end;gap:2px;height:130px}
+.bars .b{flex:1;min-width:0;background:var(--chip);border-radius:3px 3px 0 0;position:relative;transition:background .15s}
+.bars .b.on{background:var(--accent)}
+.bars .b:hover{background:var(--accent-hover)}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.72rem;margin-top:6px}
+.axis.hrs{gap:0}
+.axis.hrs span{flex:1;text-align:center}
+.hbar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:.88rem}
+.hbar .n{width:140px;flex:none}
+.hbar .t{flex:1;height:10px;background:var(--chip);border-radius:6px;overflow:hidden}
+.hbar .t i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.hbar .c{width:38px;text-align:right;color:var(--muted);flex:none}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;padding:0 0 8px}
+td{padding:9px 0;border-top:1px solid var(--border)}
+.empty{color:var(--muted);font-size:.9rem;padding:8px 0}
+.foot{text-align:center;color:var(--muted);font-size:.76rem;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+
+<!-- Login -->
+<section id="login" class="login">
+  <div class="logo" aria-hidden="true">Aa</div>
+  <h1>Admin</h1>
+  <p class="sub">IELTS Spelling Practice</p>
+  <form id="loginForm" autocomplete="off">
+    <input id="pw" type="password" inputmode="numeric" placeholder="Password" aria-label="Password" autocomplete="off">
+    <div class="err" id="loginErr"></div>
+    <button class="btn" id="loginBtn" type="submit">Unlock</button>
+  </form>
+</section>
+
+<!-- Dashboard -->
+<section id="dash" class="hidden">
+  <header class="nav">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">Aa</div>
+      <div><h1>Admin</h1><p class="sub" id="updated">IELTS Spelling Practice</p></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="icon" id="refresh" aria-label="Refresh" title="Refresh">↻</button>
+      <button class="icon" id="theme" aria-label="Switch theme" title="Theme">☾</button>
+      <button class="icon" id="lock" aria-label="Lock" title="Lock">🔒</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="chips" id="range">
+      <button class="chip" data-d="7" aria-pressed="false">7 days</button>
+      <button class="chip" data-d="30" aria-pressed="true">30 days</button>
+      <button class="chip" data-d="90" aria-pressed="false">90 days</button>
+    </div>
+    <span class="sub" id="tzNote"></span>
+  </div>
+
+  <div class="insight hidden" id="insight"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <h2>Sessions per day</h2>
+    <p class="cap" id="dailyCap"></p>
+    <div class="bars" id="daily"></div>
+    <div class="axis" id="dailyAxis"></div>
+  </div>
+
+  <div class="card">
+    <h2>Busiest time of day</h2>
+    <p class="cap">When people start a session (your local time)</p>
+    <div class="bars" id="hours"></div>
+    <div class="axis hrs" id="hoursAxis"></div>
+  </div>
+
+  <div class="card">
+    <h2>Busiest day of the week</h2>
+    <p class="cap">Sessions by weekday</p>
+    <div id="weekdays"></div>
+  </div>
+
+  <div class="card">
+    <h2>What people practise</h2>
+    <p class="cap">Rounds started by mode</p>
+    <div id="modes"></div>
+  </div>
+
+  <div class="card">
+    <h2>Devices</h2>
+    <p class="cap">Sessions by device type</p>
+    <div id="devices"></div>
+  </div>
+
+  <div class="card">
+    <h2>Recent sessions</h2>
+    <p class="cap">Latest 20 · visitors are anonymous random IDs</p>
+    <div id="recent"></div>
+  </div>
+
+  <div class="foot">Time on site counts only seconds when the page is open and in use.</div>
+</section>
+</main>
+
+<script>
+const API = "https://xmlqetpzsgdignobhijv.supabase.co/rest/v1/rpc/spelling_admin_stats";
+const KEY = "sb_publishable_ip9jxZl172RvMMKh72goXQ_yuCMmSxI";
+const TZ = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "UTC";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+let pw = "", days = 30;
+try { pw = sessionStorage.getItem("adm-pw") || ""; } catch (e) {}
+
+// ---------- data ----------
+async function load(){
+  const r = await fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: KEY },
+    body: JSON.stringify({ p_pw: pw, p_tz: TZ, p_days: days })
+  });
+  if (!r.ok) {
+    let m = ""; try { m = (await r.json()).message || ""; } catch (e) {}
+    throw new Error(/unauthorized/i.test(m) ? "auth" : "net");
+  }
+  return r.json();
+}
+
+// ---------- formatting ----------
+function dur(s){
+  s = Math.round(s || 0);
+  if (s < 60) return s + "s";
+  const m = Math.floor(s / 60), sec = s % 60;
+  if (m < 60) return m + "m" + (sec ? " " + sec + "s" : "");
+  const h = Math.floor(m / 60), mm = m % 60;
+  return h + "h" + (mm ? " " + mm + "m" : "");
+}
+function hourLabel(h){ const x = h % 12 === 0 ? 12 : h % 12; return x + (h < 12 ? " AM" : " PM"); }
+const DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MODE_NAMES = { listen: "Listen & spell", look: "Look, cover, write", hint: "Letter hints", drill: "Drill (type 5×)", unknown: "Unknown" };
+function ymd(d){ return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
+
+// ---------- rendering ----------
+function hbars(el, rows, nameKey, valKey, nameMap){
+  if (!rows.length) { el.innerHTML = '<div class="empty">No data yet.</div>'; return; }
+  const max = Math.max(...rows.map(r => r[valKey]), 1);
+  el.innerHTML = rows.map(r => {
+    const n = nameMap ? (nameMap[r[nameKey]] || r[nameKey]) : r[nameKey];
+    return '<div class="hbar"><span class="n">' + esc(n) + '</span><span class="t"><i style="width:' + (r[valKey] / max * 100) + '%"></i></span><span class="c">' + r[valKey] + '</span></div>';
+  }).join("");
+}
+
+function render(d){
+  $("updated").textContent = "Updated " + new Date(d.generated_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("tzNote").textContent = "Times in " + TZ.replace("_", " ");
+
+  const rate = d.rounds_started ? Math.round(d.rounds_finished / d.rounds_started * 100) : 0;
+  $("kpis").innerHTML = [
+    [d.total_visitors, "Visitors"],
+    [d.total_sessions, "Sessions"],
+    [dur(d.avg_session_s), "Avg time on site"],
+    [dur(d.total_time_s), "Total time"],
+    [d.returning_visitors, "Came back on another day"],
+    [d.sessions_today, "Sessions today"],
+    [d.rounds_started, "Rounds started"],
+    [rate + "%", "Rounds finished"]
+  ].map(k => '<div class="kpi"><div class="v">' + esc(k[0]) + '</div><div class="l">' + k[1] + '</div></div>').join("");
+
+  // insight
+  const ins = $("insight");
+  if (d.total_sessions > 0) {
+    const bh = d.by_hour.slice().sort((a, b) => b.sessions - a.sessions)[0];
+    const bd = d.by_weekday.slice().sort((a, b) => b.sessions - a.sessions)[0];
+    ins.textContent = "Busiest hour: " + hourLabel(bh.hour) + " · Busiest day: " + DOW[bd.dow] + "s";
+    ins.classList.remove("hidden");
+  } else {
+    ins.textContent = "No visits recorded yet. Tracking started recently, so numbers appear as people use the site.";
+    ins.classList.remove("hidden");
+  }
+
+  // daily (fill empty days)
+  const map = {};
+  d.daily.forEach(r => { map[r.day] = r; });
+  const list = [];
+  for (let i = d.days - 1; i >= 0; i--) {
+    const key = ymd(new Date(Date.now() - i * 864e5));
+    list.push({ day: key, sessions: (map[key] || {}).sessions || 0, visitors: (map[key] || {}).visitors || 0 });
+  }
+  const dmax = Math.max(...list.map(x => x.sessions), 1);
+  $("daily").innerHTML = list.map(x =>
+    '<div class="b' + (x.sessions ? " on" : "") + '" style="height:' + Math.max(x.sessions / dmax * 100, x.sessions ? 4 : 2) + '%" title="' + esc(x.day) + ': ' + x.sessions + ' sessions, ' + x.visitors + ' visitors"></div>'
+  ).join("");
+  $("dailyAxis").innerHTML = "<span>" + esc(list[0].day.slice(5)) + "</span><span>" + esc(list[list.length - 1].day.slice(5)) + "</span>";
+  $("dailyCap").textContent = "Last " + d.days + " days · peak " + dmax + " sessions in a day";
+
+  // hours
+  const hmap = {}; d.by_hour.forEach(r => { hmap[r.hour] = r.sessions; });
+  const hvals = Array.from({ length: 24 }, (_, h) => hmap[h] || 0);
+  const hmax = Math.max(...hvals, 1);
+  $("hours").innerHTML = hvals.map((v, h) =>
+    '<div class="b' + (v === hmax && v > 0 ? " on" : "") + '" style="height:' + Math.max(v / hmax * 100, v ? 4 : 2) + '%" title="' + hourLabel(h) + ': ' + v + ' sessions"></div>'
+  ).join("");
+  $("hoursAxis").innerHTML = hvals.map((_, h) => "<span>" + (h % 6 === 0 ? hourLabel(h).replace(" ", "") : "") + "</span>").join("");
+
+  // weekdays
+  const wmap = {}; d.by_weekday.forEach(r => { wmap[r.dow] = r.sessions; });
+  hbars($("weekdays"), DOW.map((n, i) => ({ name: n, sessions: wmap[i] || 0 })), "name", "sessions");
+
+  hbars($("modes"), d.modes, "mode", "rounds", MODE_NAMES);
+  hbars($("devices"), d.devices, "device", "sessions");
+
+  // recent
+  const rec = $("recent");
+  if (!d.recent.length) rec.innerHTML = '<div class="empty">No sessions yet.</div>';
+  else rec.innerHTML = "<table><thead><tr><th>When</th><th>Device</th><th>Rounds</th><th>Time</th></tr></thead><tbody>" +
+    d.recent.map(r => "<tr><td>" + esc(new Date(r.started_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) +
+      "</td><td>" + esc(r.device) + "</td><td>" + r.rounds + "</td><td>" + dur(r.duration_s) + "</td></tr>").join("") + "</tbody></table>";
+}
+
+// ---------- flow ----------
+function showDash(){ $("login").classList.add("hidden"); $("dash").classList.remove("hidden"); }
+function showLogin(msg){
+  $("dash").classList.add("hidden"); $("login").classList.remove("hidden");
+  $("loginErr").textContent = msg || ""; $("pw").value = ""; $("pw").focus();
+}
+async function refresh(){
+  $("refresh").disabled = true;
+  try { render(await load()); }
+  catch (e) { if (e.message === "auth") { try { sessionStorage.removeItem("adm-pw"); } catch (x) {} pw = ""; showLogin("Session expired. Enter the password again."); } else alert("Couldn’t load stats. Check your connection and try again."); }
+  $("refresh").disabled = false;
+}
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = $("pw").value.trim();
+  if (!v) return;
+  pw = v; $("loginBtn").disabled = true; $("loginErr").textContent = "";
+  try {
+    const d = await load();
+    try { sessionStorage.setItem("adm-pw", pw); } catch (x) {}
+    showDash(); render(d);
+  } catch (err) {
+    pw = "";
+    $("loginErr").textContent = err.message === "auth" ? "Wrong password." : "Couldn’t reach the server. Try again.";
+  }
+  $("loginBtn").disabled = false;
+});
+document.querySelectorAll("#range .chip").forEach(b => b.onclick = () => {
+  days = parseInt(b.dataset.d, 10);
+  document.querySelectorAll("#range .chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+  refresh();
+});
+$("refresh").onclick = refresh;
+$("lock").onclick = () => { try { sessionStorage.removeItem("adm-pw"); } catch (e) {} pw = ""; showLogin(""); };
+$("theme").onclick = () => {
+  const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", t); $("theme").textContent = t === "dark" ? "☀︎" : "☾";
+  try { localStorage.setItem("adm-theme", t); } catch (e) {}
+};
+$("theme").textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "☀︎" : "☾";
+
+if (pw) { showDash(); refresh(); } else { $("pw").focus(); }
+</script>
+</body>
+</html>
