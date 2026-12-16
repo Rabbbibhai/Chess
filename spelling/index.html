@@ -293,7 +293,7 @@ input:focus{outline:none;border-color:var(--accent)}
   <button class="btn sec" id="home">Back to start</button>
 </section>
 
-<div class="foot">Your progress is saved on this device.</div>
+<div class="foot">Your progress is saved on this device. Anonymous usage stats are collected (no names; off if “Do Not Track” is on).</div>
 </main>
 
 <script>
@@ -316,6 +316,42 @@ let mode = "listen", selected = new Set(Object.keys(GROUPS));
 let queue = [], idx = 0, correct = 0, missed = [], attempts = 0, hintLevel = 0, current = "", locked = false, lookTimeout = null;
 let typed = "", inputEnabled = false;
 let drilling = false, reps = 0, drillSel = new Set(Object.keys(GROUPS));
+
+// ---------- anonymous usage stats ----------
+// Random IDs only (no names, no cookies). Skipped entirely when the browser's "Do Not Track" is on.
+const STATS = { url: "https://xmlqetpzsgdignobhijv.supabase.co/rest/v1/spelling_events", key: "sb_publishable_ip9jxZl172RvMMKh72goXQ_yuCMmSxI" };
+const trackingOn = navigator.doNotTrack !== "1" && window.doNotTrack !== "1";
+const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "desktop";
+function rid(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+let visitorId = "", sessionId = rid();
+try { visitorId = localStorage.getItem("spell-vid") || ""; if (!visitorId) { visitorId = rid(); localStorage.setItem("spell-vid", visitorId); } } catch (e) {}
+if (!visitorId) visitorId = rid();
+try { const s = sessionStorage.getItem("spell-sid"); if (s) sessionId = s; else sessionStorage.setItem("spell-sid", sessionId); } catch (e) {}
+function track(event, m, detail, dur){
+  if (!trackingOn) return;
+  try {
+    fetch(STATS.url, {
+      method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", apikey: STATS.key, Prefer: "return=minimal" },
+      body: JSON.stringify({ visitor_id: visitorId, session_id: sessionId, event: event, mode: m || null, detail: detail || null, device: device, duration_s: dur == null ? null : dur })
+    }).catch(() => {});
+  } catch (e) {}
+}
+// "active seconds": page visible and used in the last minute
+let active = 0, lastInput = Date.now(), lastSent = -1;
+try { active = parseInt(sessionStorage.getItem("spell-act") || "0", 10) || 0; } catch (e) {}
+["pointerdown", "keydown", "touchstart", "scroll"].forEach(ev => window.addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true }));
+setInterval(() => {
+  if (document.visibilityState === "visible" && Date.now() - lastInput < 60000) {
+    active++;
+    try { sessionStorage.setItem("spell-act", String(active)); } catch (e) {}
+  }
+}, 1000);
+function beat(){ if (active > 0 && active !== lastSent) { lastSent = active; track("heartbeat", null, null, Math.min(active, 86400)); } }
+setInterval(beat, 20000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") beat(); });
+window.addEventListener("pagehide", beat);
+track("visit");
 
 // ---------- theme ----------
 function applyTheme(t){
@@ -604,11 +640,13 @@ function fillPattern(){
 function begin(words){
   drilling = false;
   queue = shuffle(words); idx = 0; correct = 0; missed = [];
+  track("start", mode, words.length + " words");
   show("quiz"); loadWord();
 }
 function beginDrill(words){
   drilling = true;
   queue = shuffle(words); idx = 0; correct = 0; missed = [];
+  track("start", "drill", words.length + " words");
   show("quiz"); loadWord();
 }
 function renderDots(){
@@ -742,6 +780,7 @@ function hint(){
 function finish(){
   clearTimeout(lookTimeout);
   inputEnabled = false;
+  track("finish", drilling ? "drill" : mode, correct + "/" + queue.length);
   $("prog").style.width = "100%";
   $("final").textContent = correct + " / " + queue.length;
   $("rsub").textContent = drilling ? "words completed" : "first-try correct";
