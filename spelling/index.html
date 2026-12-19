@@ -133,6 +133,12 @@ input:focus{outline:none;border-color:var(--accent)}
 .dots{display:flex;justify-content:center;gap:10px;margin-top:10px}
 .dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);transition:all .15s}
 .dots span.on{background:var(--accent);border-color:var(--accent)}
+.bnbar{margin-top:14px}
+.bnbtn{border:1.5px solid var(--border);background:var(--card);padding:7px 14px;border-radius:999px;font-size:.85rem;cursor:pointer;font-family:"Noto Sans Bengali","Kohinoor Bangla","Nirmala UI",system-ui,sans-serif}
+.bnbtn:hover{border-color:var(--accent)}
+.bnbtn[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--tint-text)}
+.bn{margin-top:10px;font-size:1.2rem;font-weight:600;color:var(--tint-text);line-height:1.5;font-family:"Noto Sans Bengali","Kohinoor Bangla","Nirmala UI",system-ui,sans-serif}
+.bn.none{font-size:.85rem;font-weight:400;color:var(--muted)}
 .answer{min-height:3.8rem;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:1.5rem;font-weight:600;border:2px solid var(--border);border-radius:14px;background:var(--bg);padding:10px 12px;margin-bottom:10px;word-break:break-word;white-space:pre-wrap;letter-spacing:0;user-select:none;-webkit-user-select:none}
 .answer.on{border-color:var(--accent)}
 .answer.on::after{content:"";display:inline-block;width:2px;height:1.5rem;background:var(--accent);margin-left:2px;animation:blink 1s steps(1) infinite}
@@ -265,6 +271,8 @@ input:focus{outline:none;border-color:var(--accent)}
     <div id="lookBox" class="hidden"><div class="showword" id="showword"></div><div style="color:var(--muted)" id="lookTimer"></div></div>
     <div class="dots hidden" id="dots" aria-hidden="true"></div>
     <div class="pattern" id="pattern"></div>
+    <div class="bnbar"><button class="bnbtn" id="bnToggle" aria-pressed="false">🇧🇩 বাংলা অর্থ</button></div>
+    <div class="bn hidden" id="bnText"></div>
   </div>
 
   <!-- display only: no real input, so the phone’s own keyboard (and autocorrect) never appears -->
@@ -310,12 +318,36 @@ const GROUPS = {
   "Homes": ["semi-detached house","duplex","terraced house","town house","row house","bungalow","thatched cottage","mobile home","houseboat","block of flats","apartment building","condominium","chimney","bedroom","basement","landlord","tenant","rent","lease","neighborhood","suburb","sofa","coffee table","dormitory","story","kitchen","refrigerator","microwave","ground floor","oven","hallway","insurance"]
 };
 const ALL = Object.values(GROUPS).flat();
+
+// Bengali meanings (shown on request during practice)
+const BN = {
+  // Nature
+  "field":"মাঠ","footbridge":"পথচারী সেতু","environment":"পরিবেশ","waterfall":"জলপ্রপাত","river":"নদী","mountain":"পাহাড়, পর্বত","forest":"বন","village":"গ্রাম","coast":"উপকূল","reef":"প্রবাল প্রাচীর","lake":"হ্রদ","valley":"উপত্যকা","hill":"টিলা, ছোট পাহাড়","cliff":"খাড়া পাহাড়ের গা","island":"দ্বীপ","peninsula":"উপদ্বীপ","earthquake":"ভূমিকম্প","avalanche":"তুষারধস","tornado":"টর্নেডো (প্রবল ঘূর্ণিঝড়)","typhoon":"টাইফুন (সামুদ্রিক ঘূর্ণিঝড়)","desertification":"মরুকরণ (উর্বর জমি মরুভূমিতে পরিণত হওয়া)","volcano":"আগ্নেয়গিরি","disaster":"দুর্যোগ","catastrophe":"মহাবিপর্যয়","erosion":"ভূমিক্ষয়, ভাঙন","landslides":"ভূমিধস","storm":"ঝড়","flood":"বন্যা","hurricane":"হারিকেন (প্রবল ঘূর্ণিঝড়)","pond":"পুকুর","jungle":"গভীর জঙ্গল","oasis":"মরূদ্যান","dam":"বাঁধ","canyon":"গিরিখাত",
+  // The environment
+  "greenhouse effect":"গ্রিনহাউস প্রভাব","acid rain":"অ্যাসিড বৃষ্টি","global warming":"বৈশ্বিক উষ্ণায়ন","carbon dioxide":"কার্বন ডাই-অক্সাইড","burning fossil":"জীবাশ্ম জ্বালানি পোড়ানো","exhaust fumes":"যানবাহনের নির্গত ধোঁয়া","deforestation":"বন উজাড়","nitrogen oxide":"নাইট্রোজেন অক্সাইড","smog":"ধোঁয়াশা","climate":"জলবায়ু","pollution":"দূষণ","temperature":"তাপমাত্রা","power plants":"বিদ্যুৎ কেন্দ্র","landfill":"ময়লা ভরাটের জায়গা","cattle":"গবাদি পশু","wind turbine":"বায়ুচালিত টারবাইন","solar power":"সৌরশক্তি","hydroelectric power":"জলবিদ্যুৎ","renewable":"নবায়নযোগ্য","source of energy":"শক্তির উৎস","reliable":"নির্ভরযোগ্য","solar panels":"সৌর প্যানেল","environmentally friendly":"পরিবেশবান্ধব","oxygen":"অক্সিজেন","chemical-free":"রাসায়নিকমুক্ত","desert":"মরুভূমি","degradation":"অবক্ষয়","vegetation":"গাছপালা, উদ্ভিদকুল","sea level":"সমুদ্রপৃষ্ঠ","ocean currents":"সমুদ্রস্রোত","soil conditioner":"মাটির গুণ বাড়ানোর উপাদান","coal":"কয়লা","fossil fuels":"জীবাশ্ম জ্বালানি","firewood":"জ্বালানি কাঠ","drought":"খরা","contaminated":"দূষিত",
+  // The animal kingdom
+  "birds of prey":"শিকারি পাখি","seabirds":"সামুদ্রিক পাখি","poultry and game":"হাঁস-মুরগি ও শিকারের পশুপাখি","mammals":"স্তন্যপায়ী প্রাণী","cetacean":"তিমি ও ডলফিন জাতীয় প্রাণী","whale":"তিমি","primates":"প্রাইমেট (বানর ও বনমানুষ জাতীয় প্রাণী)","rodents":"ইঁদুর জাতীয় প্রাণী","fish":"মাছ","amphibian":"উভচর প্রাণী","reptile":"সরীসৃপ","insects":"পোকামাকড়","octopus":"অক্টোপাস","phylum":"পর্ব (জীবের শ্রেণিবিন্যাসের একটি স্তর)","class":"শ্রেণি (জীবের শ্রেণিবিন্যাসের স্তর)","order":"বর্গ (জীবের শ্রেণিবিন্যাসের স্তর)","family":"গোত্র (জীবের শ্রেণিবিন্যাসের স্তর)","genus":"গণ (জীবের শ্রেণিবিন্যাসের স্তর)","species":"প্রজাতি","livestock":"পালিত পশু","creature":"প্রাণী, জীব","lion":"সিংহ","penguin":"পেঙ্গুইন",
+  // Plants
+  "mushroom":"মাশরুম, ব্যাঙের ছাতা","fungus":"ছত্রাক","leaves":"পাতা","seed":"বীজ","core":"কেন্দ্র, মাঝের অংশ","bark":"গাছের বাকল","trunk":"গাছের গুঁড়ি","twig":"সরু ডাল","branch":"ডাল","flower":"ফুল","stem":"গাছের কাণ্ড","roots":"শিকড়","cluster":"গুচ্ছ","fertilizer":"সার",
+  // Continents
+  "South America":"দক্ষিণ আমেরিকা","North America":"উত্তর আমেরিকা","Africa":"আফ্রিকা","Asia":"এশিয়া","Europe":"ইউরোপ","Australia":"অস্ট্রেলিয়া","Antarctica":"অ্যান্টার্কটিকা",
+  // Countries
+  "Egypt":"মিসর","Mexico":"মেক্সিকো","France":"ফ্রান্স","Indonesia":"ইন্দোনেশিয়া","Turkey":"তুরস্ক","England":"ইংল্যান্ড","Germany":"জার্মানি","China":"চীন","Greece":"গ্রিস","Brazil":"ব্রাজিল","India":"ভারত","North Korea":"উত্তর কোরিয়া","Malaysia":"মালয়েশিয়া","New Zealand":"নিউজিল্যান্ড","Nigeria":"নাইজেরিয়া","Pakistan":"পাকিস্তান","Singapore":"সিঙ্গাপুর","Switzerland":"সুইজারল্যান্ড","United Kingdom":"যুক্তরাজ্য","Italy":"ইতালি","the Dominican Republic":"ডোমিনিকান প্রজাতন্ত্র","the Philippines":"ফিলিপাইন","Denmark":"ডেনমার্ক",
+  // Languages
+  "linguistics":"ভাষাবিজ্ঞান","bilingual":"দ্বিভাষিক (দুই ভাষা জানে এমন)","trilingual":"ত্রিভাষিক (তিন ভাষা জানে এমন)","polyglot":"বহুভাষাবিদ","Portuguese":"পর্তুগিজ","Mandarin":"ম্যান্ডারিন (চীনের প্রধান ভাষা)","Bengali":"বাংলা","Chinese":"চীনা","Hindi":"হিন্দি","Russian":"রুশ","Japanese":"জাপানি","German":"জার্মান","Punjabi":"পাঞ্জাবি","Thai":"থাই","Persian":"ফার্সি","Filipino":"ফিলিপিনো","French":"ফরাসি","Italian":"ইতালীয়","Greek":"গ্রিক",
+  // Architecture and buildings
+  "dome":"গম্বুজ","palace":"প্রাসাদ","fort":"দুর্গ, কেল্লা","castle":"রাজদুর্গ","glasshouse":"কাচের ঘর (গাছ লাগানোর জন্য)","pyramid":"পিরামিড","log cabin":"কাঠের কুটির","lighthouse":"বাতিঘর","hut":"কুঁড়েঘর","skyscraper":"গগনচুম্বী ভবন","sculpture":"ভাস্কর্য",
+  // Homes
+  "semi-detached house":"একপাশে দেয়াল-সংযুক্ত বাড়ি (দুই বাড়ি একসঙ্গে)","duplex":"দুই ইউনিটের বাড়ি, দ্বিতল ফ্ল্যাট","terraced house":"সারিবদ্ধ সংযুক্ত বাড়ি","town house":"শহুরে বাড়ি (সারির মাঝের বাড়ি)","row house":"সারিবদ্ধ বাড়ি","bungalow":"বাংলো (একতলা বাড়ি)","thatched cottage":"খড়ের ছাউনির কুটির","mobile home":"চাকাযুক্ত ভ্রাম্যমাণ বাড়ি","houseboat":"নৌকাবাড়ি","block of flats":"ফ্ল্যাট বাড়ির ভবন","apartment building":"অ্যাপার্টমেন্ট ভবন","condominium":"কনডোমিনিয়াম (নিজস্ব মালিকানার ফ্ল্যাট)","chimney":"চিমনি, ধোঁয়ার নল","bedroom":"শোবার ঘর","basement":"মাটির নিচের তলা","landlord":"বাড়িওয়ালা","tenant":"ভাড়াটিয়া","rent":"ভাড়া","lease":"ইজারা, ভাড়ার চুক্তি","neighborhood":"পাড়া, এলাকা","suburb":"শহরতলি","sofa":"সোফা","coffee table":"সোফার সামনের ছোট টেবিল","dormitory":"ছাত্রাবাস, হোস্টেল","story":"ভবনের তলা (যেমন দোতলা)","kitchen":"রান্নাঘর","refrigerator":"ফ্রিজ","microwave":"মাইক্রোওয়েভ ওভেন","ground floor":"নিচতলা","oven":"ওভেন (বেক করার চুলা)","hallway":"করিডর","insurance":"বিমা"
+};
 const REPS = 5;
 const $ = id => document.getElementById(id);
 let mode = "listen", selected = new Set(Object.keys(GROUPS));
 let queue = [], idx = 0, correct = 0, missed = [], attempts = 0, hintLevel = 0, current = "", locked = false, lookTimeout = null;
 let typed = "", inputEnabled = false;
 let drilling = false, reps = 0, drillSel = new Set(Object.keys(GROUPS));
+let showBn = false;
+try { showBn = localStorage.getItem("spell-bn") === "1"; } catch (e) {}
 
 // ---------- anonymous usage stats ----------
 // Random IDs only (no names, no cookies). Skipped entirely when the browser's "Do Not Track" is on.
@@ -386,6 +418,23 @@ function saveMine(){
     localStorage.setItem("spell-picked", JSON.stringify([...picked]));
   } catch (e) {}
 }
+
+// ---------- Bengali meaning toggle ----------
+function renderBn(){
+  const btn = $("bnToggle"), box = $("bnText");
+  btn.setAttribute("aria-pressed", showBn);
+  btn.textContent = showBn ? "🇧🇩 বাংলা অর্থ ✓" : "🇧🇩 বাংলা অর্থ";
+  if (!showBn) { box.classList.add("hidden"); return; }
+  const m = BN[current];
+  box.textContent = m || "(আপনার নিজের শব্দ — এর বাংলা অর্থ যোগ করা নেই)";
+  box.classList.toggle("none", !m);
+  box.classList.remove("hidden");
+}
+$("bnToggle").onclick = () => {
+  showBn = !showBn;
+  try { localStorage.setItem("spell-bn", showBn ? "1" : "0"); } catch (e) {}
+  renderBn();
+};
 
 // ---------- on-screen keyboard ----------
 const ROWS = [
@@ -664,6 +713,7 @@ function loadWord(){
   $("fb").textContent = ""; $("fb").className = "fb";
   $("check").textContent = "Check";
   $("pattern").classList.remove("filled");
+  renderBn();
 
   if (drilling) {
     $("listenBox").classList.add("hidden");
@@ -826,6 +876,7 @@ $("home").onclick = leave;
 $("reset").onclick = () => { progress = {}; save(); showMastery(); };
 updateStart();
 showMastery();
+renderBn();
 </script>
 </body>
 </html>
