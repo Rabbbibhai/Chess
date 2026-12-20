@@ -22,20 +22,28 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Generate launcher icons (uses resiz/icon.png if you add one)
+      - name: Generate launcher icons (optional)
+        continue-on-error: true
         run: |
+          set -x
           IM=$(command -v magick || command -v convert)
-          SRC=icon.png
-          if [ ! -f "$SRC" ]; then
-            $IM -size 512x512 xc:'#D97757' -fill '#FAF9F5' -draw 'circle 256,256 256,128' placeholder.png
-            SRC=placeholder.png
+          SRC=$(ls icon.* 2>/dev/null | head -n 1)
+          if [ -z "$SRC" ]; then
+            echo "No icon file found, using default icon"
+            exit 1
           fi
           for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
             d=${spec%%:*}
             s=${spec##*:}
             mkdir -p app/src/main/res/mipmap-$d
-            $IM "$SRC" -resize "${s}x${s}^" -gravity center -extent "${s}x${s}" app/src/main/res/mipmap-$d/ic_launcher.png
+            $IM "$SRC[0]" -resize "${s}x${s}" app/src/main/res/mipmap-$d/ic_launcher.png
           done
+
+      - name: Fall back to the default icon if none was made
+        run: |
+          if [ ! -f app/src/main/res/mipmap-mdpi/ic_launcher.png ]; then
+            sed -i '/android:icon=/d' app/src/main/AndroidManifest.xml
+          fi
 
       - uses: gradle/actions/setup-gradle@v4
         with:
