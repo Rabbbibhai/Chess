@@ -1,0 +1,62 @@
+name: Resiz - Build APK
+
+on:
+  push:
+    branches: [resiz]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: resiz
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate launcher icons (uses resiz/icon.png if you add one)
+        run: |
+          IM=$(command -v magick || command -v convert)
+          SRC=icon.png
+          if [ ! -f "$SRC" ]; then
+            $IM -size 512x512 xc:'#D97757' -fill '#FAF9F5' -draw 'circle 256,256 256,128' placeholder.png
+            SRC=placeholder.png
+          fi
+          for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${spec%%:*}
+            s=${spec##*:}
+            mkdir -p app/src/main/res/mipmap-$d
+            $IM "$SRC" -resize "${s}x${s}^" -gravity center -extent "${s}x${s}" app/src/main/res/mipmap-$d/ic_launcher.png
+          done
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk Resiz.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Resiz-apk
+          path: resiz/Resiz.apk
+
+      - name: Publish release (easy download on your phone)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: resiz-build-${{ github.run_number }}
+          name: Resiz build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: resiz/Resiz.apk
