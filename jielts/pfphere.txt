@@ -1,0 +1,2 @@
+Upload your app image into this folder (jielts/) named exactly: pfp.png
+Square, 512x512 or larger. The next build uses it as the app icon.

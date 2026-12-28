@@ -1,0 +1,29 @@
+name: Build Jielts APK
+on:
+  push:
+    branches: [jielts]
+    paths: ["jielts/**", ".github/workflows/jielts.yml"]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/cache@v4
+        id: key
+        with: { path: ~/.android/debug.keystore, key: jielts-debug-key-v1 }
+      - if: steps.key.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Android Debug"
+      - name: Use pfp.png as icon if present
+        working-directory: jielts
+        run: |
+          if [ -f pfp.png ]; then rm app/src/main/res/drawable/icon.xml; cp pfp.png app/src/main/res/drawable/icon.png; fi
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - run: gradle assembleDebug --no-daemon
+        working-directory: jielts
+      - uses: actions/upload-artifact@v4
+        with: { name: Jielts-apk, path: jielts/app/build/outputs/apk/debug/app-debug.apk }
