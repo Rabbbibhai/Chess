@@ -27,7 +27,7 @@ try { var t = localStorage.getItem("bee-theme"); if (t === "dark" || t === "ligh
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:600px;margin:0 auto;padding:16px 16px 40px}
 button{font:inherit;color:inherit}
-button:focus-visible,.word:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,.word:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hidden{display:none!important}
 svg.ic{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -110,13 +110,15 @@ label.t{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.
 .word .x{font-size:1rem;line-height:1;opacity:.7;padding:0 2px}
 .word .x:hover{opacity:1}
 .field{display:flex;gap:8px;margin-bottom:6px}
-input[type=text],input[type=search]{flex:1;min-width:0;font:inherit;font-size:1rem;padding:11px 13px;border-radius:11px;border:1.5px solid var(--border);background:var(--bg);color:var(--text)}
+input[type=text],input[type=search],select{flex:1;min-width:0;font:inherit;font-size:1rem;padding:11px 13px;border-radius:11px;border:1.5px solid var(--border);background:var(--bg);color:var(--text)}
+select{font-size:.92rem;text-overflow:ellipsis}
 input::placeholder{color:var(--muted)}
-input:focus{outline:none;border-color:var(--accent)}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
 .msg{min-height:1.3em;font-size:.83rem;color:var(--muted);margin-bottom:12px}
 .msg.err{color:var(--bad)}
 .msg.ok{color:var(--good)}
 .hint{color:var(--muted);font-size:.85rem;margin:0}
+.note{color:var(--muted);font-size:.8rem;margin:-4px 0 14px}
 .pickbar{position:sticky;bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(20,20,19,.14);margin-top:14px}
 .pickbar b{font-size:.92rem}
 
@@ -239,6 +241,16 @@ input:focus{outline:none;border-color:var(--accent)}
     <button class="chip" data-speed="slow" aria-pressed="false">Slow</button>
     <button class="chip" data-speed="normal" aria-pressed="true">Normal</button>
     <button class="chip" data-speed="fast" aria-pressed="false">Fast</button>
+  </div>
+
+  <label class="t">Voice</label>
+  <div class="field">
+    <select id="voiceSel" aria-label="Voice"></select>
+    <button class="btn sec sm" id="voiceTest">Test</button>
+  </div>
+  <div class="note">Phone voices differ a lot. Try a few and keep the one that sounds clearest.</div>
+  <div class="chips">
+    <button class="chip" id="optRec" aria-pressed="true">Use real recorded voices for words when available</button>
   </div>
 
   <label class="t">Options</label>
@@ -445,11 +457,146 @@ function saveMine(){
   } catch (e) {}
 }
 
-// spell-along settings
-let cfg = { repeats: 3, speed: "normal", auto: true, shuffle: false };
+// spell-along + voice settings
+let cfg = { repeats: 3, speed: "normal", auto: true, shuffle: false, voice: "", rec: true };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("bee-cfg") || "{}")); } catch (e) {}
 function saveCfg(){ try { localStorage.setItem("bee-cfg", JSON.stringify(cfg)); } catch (e) {} }
-const SPEEDS = { slow: 0.65, normal: 0.85, fast: 1.05 };
+const SPEEDS = { slow: 0.75, normal: 0.95, fast: 1.15 };       // phone-voice speed
+const AUDIO_RATE = { slow: 0.82, normal: 1, fast: 1.15 };       // recorded-voice speed
+const GAP = { slow: 240, normal: 120, fast: 50 };               // pause between letters (ms)
+
+// ---------- voice ----------
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const hasTTS = "speechSynthesis" in window;
+function englishVoices(){ return hasTTS ? speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)) : []; }
+// Pick the clearest voice: chosen one, else natural/neural, local (fast), US English.
+function bestVoice(){
+  const vs = englishVoices();
+  if (!vs.length) return null;
+  if (cfg.voice) { const v = vs.find(x => x.voiceURI === cfg.voice); if (v) return v; }
+  const score = v => {
+    let s = 0;
+    const id = v.name + " " + v.voiceURI;
+    if (/en[-_]US/i.test(v.lang)) s += 4;
+    if (/natural|neural|online/i.test(id)) s += 6;
+    if (v.localService) s += 5;
+    if (/google/i.test(id)) s += 2;
+    if (/samantha|alex|ava|allison|aria|jenny|guy|zira|siri|evan|nicky/i.test(id)) s += 2;
+    return s;
+  };
+  return vs.slice().sort((a, b) => score(b) - score(a))[0];
+}
+function populateVoices(){
+  const sel = $("voiceSel");
+  if (!sel) return;
+  const vs = englishVoices().sort((a, b) => a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name));
+  sel.innerHTML = "";
+  const auto = document.createElement("option");
+  auto.value = ""; auto.textContent = "Automatic (best available)";
+  sel.appendChild(auto);
+  vs.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.voiceURI;
+    o.textContent = v.name + " · " + v.lang + (v.localService ? "" : " · online");
+    sel.appendChild(o);
+  });
+  sel.value = cfg.voice && vs.some(v => v.voiceURI === cfg.voice) ? cfg.voice : "";
+}
+if (hasTTS) { speechSynthesis.onvoiceschanged = populateVoices; }
+
+function ttsSay(text, rate){
+  return new Promise(res => {
+    if (!hasTTS) { setTimeout(res, 500); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    const v = bestVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+    u.rate = rate; u.pitch = 1;
+    let done = false, timer = null;
+    const fin = () => { if (!done) { done = true; clearTimeout(timer); res(); } };
+    u.onend = fin; u.onerror = fin;
+    timer = setTimeout(fin, 3000 + text.length * 250);
+    speechSynthesis.speak(u);
+  });
+}
+
+// Real recorded pronunciations from the free Dictionary API (api.dictionaryapi.dev), cached on this device.
+const audioUrls = new Map();
+const lookups = new Map();
+const preloaded = new Map();
+let currentAudio = null;
+try { const saved = JSON.parse(localStorage.getItem("bee-aud") || "{}"); Object.keys(saved).forEach(k => audioUrls.set(k, saved[k])); } catch (e) {}
+function persistAudio(){
+  try {
+    const o = {}; let n = 0;
+    audioUrls.forEach((v, k) => { if (n < 700) { o[k] = v; n++; } });
+    localStorage.setItem("bee-aud", JSON.stringify(o));
+  } catch (e) {}
+}
+function lookupAudio(word){
+  const key = word.toLowerCase().trim();
+  if (audioUrls.has(key)) return Promise.resolve(audioUrls.get(key));
+  if (lookups.has(key)) return lookups.get(key);
+  const p = (async () => {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4000);
+      const r = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(key), { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!r.ok) { audioUrls.set(key, ""); persistAudio(); return ""; }
+      const data = await r.json();
+      const urls = [];
+      (Array.isArray(data) ? data : []).forEach(e => (e.phonetics || []).forEach(ph => { if (ph.audio) urls.push(ph.audio); }));
+      let url = urls.find(u => /-us\./i.test(u)) || urls.find(u => /_us_/i.test(u)) || urls.find(u => /-uk\./i.test(u)) || urls[0] || "";
+      if (url.indexOf("//") === 0) url = "https:" + url;
+      audioUrls.set(key, url); persistAudio();
+      return url;
+    } catch (e) { return null; }       // network problem: don't remember it, try again later
+    finally { lookups.delete(key); }
+  })();
+  lookups.set(key, p);
+  return p;
+}
+function prefetch(words){
+  if (!cfg.rec) return;
+  words.forEach(w => {
+    lookupAudio(w).then(url => {
+      if (url && !preloaded.has(url)) { const a = new Audio(); a.preload = "auto"; a.src = url; preloaded.set(url, a); }
+    });
+  });
+}
+function stopAudio(){
+  if (currentAudio) { try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
+}
+function playUrl(url, rate){
+  return new Promise(res => {
+    const a = preloaded.get(url) || new Audio(url);
+    preloaded.delete(url);
+    a.playbackRate = rate || 1;
+    currentAudio = a;
+    let done = false, started = false;
+    const fin = ok => { if (!done) { done = true; clearTimeout(startTimer); if (currentAudio === a) currentAudio = null; res(ok); } };
+    const startTimer = setTimeout(() => { if (!started) { try { a.pause(); } catch (e) {} fin(false); } }, 3500);
+    a.onplaying = () => { started = true; clearTimeout(startTimer); };
+    a.onended = () => fin(true);
+    a.onerror = () => fin(false);
+    const p = a.play();
+    if (p && p.catch) p.catch(() => fin(false));
+  });
+}
+// Say a whole word: a real recording if one is ready quickly, otherwise the phone voice.
+async function talkWord(word, ttsRate, audioRate){
+  if (cfg.rec) {
+    const url = await Promise.race([lookupAudio(word), wait(1200).then(() => undefined)]);
+    if (url && await playUrl(url, audioRate)) return;
+  }
+  await ttsSay(word.replace(/-/g, " "), ttsRate);
+}
+function speak(text){
+  stopAudio();
+  if (hasTTS) speechSynthesis.cancel();
+  talkWord(text, SPEEDS.normal, 1);
+}
+function say(text){ return ttsSay(text, SPEEDS[cfg.speed] || 0.95); }
 
 // ---------- on-screen keyboard ----------
 const ROWS = [
@@ -514,13 +661,6 @@ function show(id){
   $("tabMine").setAttribute("aria-selected", id === "mine");
   window.scrollTo(0, 0);
 }
-function speak(text){
-  if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/-/g, " "));
-  u.lang = "en-US"; u.rate = 0.85;
-  speechSynthesis.speak(u);
-}
 // blanks like "_ _ _ _" (letters spaced out only while they are still hidden)
 function pattern(w, reveal){
   return w.split("").map((c, i) => c === " " ? "  " : (c === "-" || c === "'") ? c : (i < reveal ? c : "_")).join(" ");
@@ -580,26 +720,15 @@ document.querySelectorAll("#modes .mode").forEach(b => b.onclick = () => {
 // ---------- spell-along ----------
 const LETTER_SAY = { a:"ay", b:"bee", c:"see", d:"dee", e:"ee", f:"eff", g:"gee", h:"aitch", i:"eye", j:"jay", k:"kay", l:"ell", m:"em", n:"en", o:"oh", p:"pee", q:"cue", r:"are", s:"ess", t:"tee", u:"you", v:"vee", w:"double you", x:"ex", y:"why", z:"zee", "-":"hyphen", "'":"apostrophe" };
 let sQueue = [], sIdx = 0, runId = 0, paused = false, playing = false;
-const wait = ms => new Promise(r => setTimeout(r, ms));
-function say(text){
-  return new Promise(res => {
-    if (!("speechSynthesis" in window)) { setTimeout(res, 600); return; }
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US"; u.rate = SPEEDS[cfg.speed] || 0.85;
-    let done = false, timer = null;
-    const fin = () => { if (!done) { done = true; clearTimeout(timer); res(); } };
-    u.onend = fin; u.onerror = fin;
-    timer = setTimeout(fin, 5000);
-    speechSynthesis.speak(u);
-  });
-}
-async function gate(id){ while (paused && id === runId) await wait(120); return id === runId; }
+async function gate(id){ while (paused && id === runId) await wait(100); return id === runId; }
 
 function renderSpellSettings(){
   $("repVal").textContent = cfg.repeats;
   document.querySelectorAll("#speedChips .chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.speed === cfg.speed));
   $("optAuto").setAttribute("aria-pressed", cfg.auto);
   $("optShuffle").setAttribute("aria-pressed", cfg.shuffle);
+  $("optRec").setAttribute("aria-pressed", cfg.rec);
+  populateVoices();
 }
 function updateSpellStart(){
   const n = orderedWords(spellSel).length;
@@ -612,6 +741,14 @@ $("repPlus").onclick = () => { cfg.repeats = Math.min(9, cfg.repeats + 1); saveC
 document.querySelectorAll("#speedChips .chip").forEach(b => b.onclick = () => { cfg.speed = b.dataset.speed; saveCfg(); renderSpellSettings(); });
 $("optAuto").onclick = () => { cfg.auto = !cfg.auto; saveCfg(); renderSpellSettings(); };
 $("optShuffle").onclick = () => { cfg.shuffle = !cfg.shuffle; saveCfg(); renderSpellSettings(); };
+$("optRec").onclick = () => { cfg.rec = !cfg.rec; saveCfg(); renderSpellSettings(); };
+$("voiceSel").onchange = () => { cfg.voice = $("voiceSel").value; saveCfg(); };
+$("voiceTest").onclick = async () => {
+  stopAudio();
+  if (hasTTS) speechSynthesis.cancel();
+  await wait(80);
+  await ttsSay("Spelling bee. B. E. E.", SPEEDS[cfg.speed] || 0.95);
+};
 $("spAll").onclick = () => { spellSel = new Set(Object.keys(GROUPS).concat(picked.size ? ["__mine"] : [])); buildPicker("spellGroups", spellSel, updateSpellStart); };
 $("spNone").onclick = () => { spellSel = new Set(); buildPicker("spellGroups", spellSel, updateSpellStart); };
 
@@ -623,7 +760,8 @@ function startSpell(words){
 }
 function stopSpell(){
   runId++; paused = false; playing = false;
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  stopAudio();
+  if (hasTTS) speechSynthesis.cancel();
 }
 function renderLetters(w){
   const box = $("letters");
@@ -652,7 +790,8 @@ function updatePlayBtn(){
 function setStatus(t){ $("pStatus").textContent = t; }
 
 async function runWord(){
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  stopAudio();
+  if (hasTTS) speechSynthesis.cancel();
   const id = ++runId;
   paused = false; playing = true; updatePlayBtn();
   const w = sQueue[sIdx];
@@ -661,34 +800,36 @@ async function runWord(){
   $("pRound").textContent = "";
   renderLetters(w);
   setStatus("Get ready…");
-  await wait(250);
+  prefetch([w].concat(sQueue.slice(sIdx + 1, sIdx + 4)));
+  await wait(120);
   for (let r = 1; r <= cfg.repeats; r++) {
     if (id !== runId) return;
     $("pRound").textContent = "Round " + r + " of " + cfg.repeats;
     clearLetters();
     setStatus("Spelling…");
-    await wait(300);
+    await wait(150);
     const chars = [...w];
     for (let i = 0; i < chars.length; i++) {
       if (!(await gate(id))) return;
       const ch = chars[i];
       markLetter(i);
-      if (ch === " ") await wait(450);
-      else { await say(LETTER_SAY[ch.toLowerCase()] || ch); await wait(150); }
+      if (ch === " ") await wait(400);
+      else { await say(LETTER_SAY[ch.toLowerCase()] || ch); await wait(GAP[cfg.speed] || 120); }
       if (id !== runId) return;
     }
     if (!(await gate(id))) return;
     [...$("letters").children].forEach(el => el.classList.remove("on", "done"));
     $("letters").classList.add("whole");
     setStatus("The word is…");
-    await say(w);
-    await wait(r < cfg.repeats ? 700 : 300);
+    await talkWord(w, SPEEDS[cfg.speed] || 0.95, AUDIO_RATE[cfg.speed] || 1);
+    if (id !== runId) return;
+    await wait(r < cfg.repeats ? 500 : 200);
   }
   if (id !== runId) return;
   playing = false; updatePlayBtn();
   $("pProg").style.width = ((sIdx + 1) / sQueue.length * 100) + "%";
   if (sIdx >= sQueue.length - 1) { setStatus("That was the last word. Well done."); return; }
-  if (cfg.auto) { setStatus("Next word…"); await wait(900); if (id === runId) { sIdx++; runWord(); } }
+  if (cfg.auto) { setStatus("Next word…"); await wait(600); if (id === runId) { sIdx++; runWord(); } }
   else setStatus("Tap Next for the following word, or Replay.");
 }
 $("pPlay").onclick = () => {
@@ -858,6 +999,7 @@ function updatePlays(){
 function loadWord(){
   clearTimeout(lookTimeout);
   current = queue[idx]; attempts = 0; hintLevel = 0; locked = false; reps = 0; plays = 0; beeOver = false;
+  prefetch(queue.slice(idx, idx + 4));
   $("count").textContent = "Word " + (idx + 1) + " of " + queue.length;
   $("score").textContent = (mode === "bee" && !drilling ? "Streak " : "✓ ") + correct;
   $("prog").style.width = (idx / queue.length * 100) + "%";
@@ -887,7 +1029,7 @@ function loadWord(){
   $("pattern").textContent = pattern(current, 0);
   if (mode === "bee") plays = 1;
   updatePlays();
-  if (mode === "listen" || mode === "bee") setTimeout(() => speak(current), 250);
+  if (mode === "listen" || mode === "bee") setTimeout(() => speak(current), 150);
   if (mode === "look") runLook();
 }
 function runLook(){
@@ -1017,7 +1159,7 @@ function goHome(){
   showMastery(); show("setup");
 }
 function leave(){
-  if (drilling) { clearTimeout(lookTimeout); inputEnabled = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); openDrill(); }
+  if (drilling) { clearTimeout(lookTimeout); inputEnabled = false; stopAudio(); if (hasTTS) speechSynthesis.cancel(); openDrill(); }
   else goHome();
 }
 
@@ -1044,12 +1186,13 @@ $("speak").onclick = () => {
   speak(current);
 };
 $("exit").onclick = leave;
-$("quit").onclick = () => { clearTimeout(lookTimeout); if ("speechSynthesis" in window) speechSynthesis.cancel(); finish(); };
+$("quit").onclick = () => { clearTimeout(lookTimeout); stopAudio(); if (hasTTS) speechSynthesis.cancel(); finish(); };
 $("again").onclick = () => begin(missed.slice());
 $("home").onclick = leave;
 $("reset").onclick = () => { progress = {}; save(); try { localStorage.removeItem("bee-best"); } catch (e) {} showMastery(); };
 updateStart();
 showMastery();
+populateVoices();
 </script>
 </body>
 </html>
