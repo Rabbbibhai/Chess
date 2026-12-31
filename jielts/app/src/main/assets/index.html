@@ -40,9 +40,10 @@ async function auth(){
  const old=ses;ses=null;
  try{ses=old?await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:old.refresh_token}):await api('/auth/v1/signup',{data:{}})}catch(e){ses=old;throw e}
  put('ses',ses)}
-async function save(){put('me',me);try{await auth();await api('/rest/v1/jielts_users',{id:ses.user.id,name:me.name,data:me.data,updated_at:new Date().toISOString()},{Prefer:'resolution=merge-duplicates'})}catch(e){console.log(e)}}
+// Transcripts and feedback stay on the phone. Only name, test count and bands go online.
+async function save(){put('me',me);try{await auth();const data={total:me.data.total,history:me.data.history.map(({d,n,s})=>({d,n,s}))};await api('/rest/v1/jielts_users',{id:ses.user.id,name:me.name,data,updated_at:new Date().toISOString()},{Prefer:'resolution=merge-duplicates'})}catch(e){console.log(e)}}
 function log(s,more){const d=me.data;d.total=(d.total??d.history.length)+1;d.history.unshift({d:new Date().toLocaleString(),n:'Speaking',s,...more});d.history.length=Math.min(d.history.length,20);save()}
-function welcome(){page('<h1>Partial</h1><p class="sub">Partial tests by an AI</p><h2>Your name</h2><input id="n" maxlength="40"><button class="p" id="go">Continue</button><p id="e"></p><details class="sub"><summary>Privacy</summary>Your name and results are stored online for the app owner. Speech is turned into text and processed by an AI service.</details>');
+function welcome(){page('<h1>Partial</h1><p class="sub">Partial tests by an AI</p><h2>Your name</h2><input id="n" maxlength="40"><button class="p" id="go">Continue</button><p id="e"></p>');
  $('#go').onclick=async()=>{const name=$('#n').value.trim();if(!name)return $('#e').textContent='Please type your name.';
   $('#go').disabled=true;try{await auth();me={name,data:{history:[]}};await save();home()}catch(e){$('#e').textContent=e.message;$('#go').disabled=false}}}
 const detail=h=>`<details class="c"><summary>${esc(h.s)}</summary>${esc(h.d)}<p><b>Card</b><br>${esc(h.card)}</p><p><b>You said</b><br>${esc(h.said)}</p>${h.fb||''}</details>`;
