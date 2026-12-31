@@ -1,51 +1,53 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 body{margin:0;padding:18px;font:20px/1.55 sans-serif;background:#f5f7fb;color:#152033}
-h1{font-size:32px;margin:6px 0 14px}
-button,input{font:inherit;width:100%;box-sizing:border-box;padding:16px;margin:7px 0;border-radius:14px;border:1px solid #c5cde0;background:#fff;color:inherit}
+h1{font-size:34px;margin:6px 0}
+button,input,select{font:inherit;width:100%;box-sizing:border-box;padding:16px;margin:7px 0;border-radius:14px;border:1px solid #c5cde0;background:#fff;color:inherit}
 button.p{background:#1f4fd8;color:#fff;border:0;font-weight:700}
+#talk{display:block;width:230px;height:230px;border-radius:50%;margin:30px auto;font-size:30px;box-shadow:0 8px 24px #1f4fd866}
+#talk.live{background:#c5352b}
 .c{background:#fff;border-radius:16px;padding:16px;margin:12px 0}
+.ok{border-left:8px solid #178a4c}.no{border-left:8px solid #c5352b}
+summary{font-weight:700}
 </style>
 <div id="app">Loading…</div>
 <script>
 const URL_='https://lnxybreoxrvbwlbepjsp.supabase.co',KEY='sb_publishable_gEvhnyF7pvb1X_Cbvk9rJg_jEfdnizk';
-const CARDS=[
-'Describe a skill you would like to learn. Say what it is, why, how you would learn it, and how it would help you.',
-'Describe a place where you like to relax. Say where it is, when you go, what you do, and why it relaxes you.',
-'Describe a person who helped you. Say who, when, what they did, and how you felt.',
-'Describe a journey you remember well. Say where, who with, what happened, and why you remember it.',
-'Describe a useful app. Say what it does, how often you use it, and why it is useful.',
-'Describe a book you enjoyed. Say what it was, what it was about, when you read it, and why you liked it.',
-'Describe a film that made you think. Say what it was, when you saw it, what happened, and why it stayed with you.',
-'Describe a teacher you remember. Say who they were, what they taught, what they were like, and why you remember them.',
-'Describe a close friend. Say how you met, what you do together, what they are like, and why they matter to you.',
-'Describe a family member you admire. Say who it is, what they do, what they are like, and why you admire them.',
-'Describe a celebration you enjoyed. Say what it was, who was there, what you did, and why you enjoyed it.',
-'Describe a gift you gave someone. Say what it was, who it was for, why you chose it, and how they reacted.',
-'Describe a difficult decision you made. Say what it was, when you made it, what you chose, and how you felt after.',
-'Describe a time you made a mistake. Say what happened, why, what you did about it, and what you learned.',
-'Describe a goal you want to achieve. Say what it is, why it matters, what you will do, and when you hope to reach it.',
-'Describe a time you felt proud. Say what happened, when, who was involved, and why you felt proud.',
-'Describe a city you would like to visit. Say where it is, how you know about it, what you would do, and why.',
-'Describe your favourite food. Say what it is, how it is made, when you eat it, and why you like it.',
-'Describe a piece of technology you use daily. Say what it is, what you use it for, how long you have had it, and why it matters.',
-'Describe a hobby you enjoy. Say what it is, how you started, how often you do it, and why you enjoy it.',
-'Describe a sport or game you like. Say what it is, how it is played, who you play with, and why you like it.',
-'Describe a song or type of music you like. Say what it is, when you listen, how it makes you feel, and why.',
-'Describe an environmental problem near you. Say what it is, what causes it, who it affects, and what could be done.',
-'Describe a job you would like to have. Say what it is, what you would do, what skills it needs, and why it appeals to you.',
-'Describe a time you helped someone. Say who it was, what the problem was, what you did, and how you felt.',
-'Describe an old object your family keeps. Say what it is, where it came from, what it is used for, and why it is kept.',
-'Describe a time you had to wait for something. Say what it was, how long you waited, what you did, and how you felt.',
-'Describe an interesting conversation you had. Say who with, where, what you talked about, and why it interested you.',
-'Describe a building you find impressive. Say where it is, what it looks like, what it is used for, and why it impresses you.',
-'Describe a rule you disagree with. Say what it is, where it applies, why it exists, and why you would change it.'];
+// Original practice material. q = [question, answer, explanation, options?]
+const TF=['TRUE','FALSE','NOT GIVEN'];
+const TESTS=[
+{t:'listening',n:'Listening 1: Library membership',text:"Good morning, Riverside Library. How can I help?\nHello, I'd like to join, please.\nOf course. What is your surname?\nIt's Harlow. H, A, R, L, O, W.\nAnd your address?\nForty two Mill Street.\nStandard membership lets you borrow eight books for three weeks.\nIs there a fee?\nJoining is free, but reserving a book costs fifty pence.\nWhen are you open late?\nOn Thursdays we close at eight in the evening.\nPlease bring a utility bill as proof of address.",q:[
+['Surname:','harlow','It was spelled H-A-R-L-O-W.'],
+['House number on Mill Street:','42','"Forty two Mill Street".'],
+['Maximum number of books:','8|eight','"Borrow eight books".'],
+['Reserving a book costs (pence):','50|fifty','Joining is free; reserving is fifty pence.'],
+['Late opening day:','thursday|thursdays','"On Thursdays we close at eight".'],
+['Proof of address needed:','utility bill|a utility bill','"Bring a utility bill".']]},
+{t:'reading',n:'Reading 1: Rooftop gardens',text:'Cities are increasingly planting gardens on flat roofs. A layer of soil and plants slows rainwater, so drains are less likely to overflow during storms. It also shields the roof from direct sunlight, which can lower the cost of cooling the top floor in summer. Installation is expensive, however, and older buildings may need extra support to carry the weight of wet soil. Designers often choose sedum, a low plant that survives drought and needs little care. Some councils now offer grants to owners, although uptake has been slower than expected.',q:[
+['Rooftop gardens can reduce flooding from drains.','TRUE','Plants slow rainwater, so drains overflow less.',TF],
+['They always reduce winter heating bills.','NOT GIVEN','Only summer cooling is mentioned.',TF],
+['Installing them is cheap.','FALSE','"Installation is expensive".',TF],
+['Plant often chosen (one word):','sedum','It survives drought and needs little care.'],
+['Older buildings may need extra ___ (one word):','support','To carry the weight of wet soil.'],
+['Some councils offer ___ to owners (one word):','grants','Uptake has been slow despite grants.']]}];
+const CARDS=['a skill you would like to learn','a place where you like to relax','a person who helped you','a journey you remember well','a useful app',
+...('a teacher who influenced you;a close friend;a family member you admire;an interesting neighbour;an older person you respect;a child you know;a successful person you know;a creative person;a famous person you would like to meet;a person who makes you laugh;'+
+'your hometown;a city you would like to visit;a quiet place;a crowded place you visited;a park or garden you like;a library you know;a favourite shop;a restaurant you enjoyed;a historic building;your ideal home;'+
+'a memorable holiday;a happy childhood memory;a day you got up early;a time you were late;a time you helped someone;a time you received good news;a mistake you learned from;a difficult decision you made;a goal you achieved;a time you felt proud;'+
+'a time you were surprised;a time you got lost;a time you waited a long time;a time you worked in a team;a time you gave advice;a time you complained about something;a time you lost something;a time you tried a new food;a time you spoke in public;a time the weather changed your plans;'+
+'a book you enjoyed;a film that made you think;a song that is important to you;a television programme you like;a website you often use;a piece of news that interested you;an advertisement you remember;a story you heard as a child;a painting or photograph you like;a magazine or article you read;'+
+'a gift you gave;a gift you received;something you bought recently;something you want to buy;an object you have kept for years;a piece of clothing you like;a piece of technology you use daily;a toy from your childhood;something you made yourself;something you borrowed;'+
+'a sport you enjoy watching;a game you played as a child;a hobby you would recommend;an outdoor activity you like;a way you keep healthy;something you do in your free time;a festival in your country;a wedding you attended;a party you enjoyed;a tradition in your family;'+
+'your dream job;a job that helps society;a subject you enjoyed at school;a course you want to take;a language you want to learn;a rule at school or work;a project you completed;a plan for the future;a habit you want to change;a piece of advice you were given;'+
+'an animal you find interesting;a pet you know;a season you like;a natural place of great beauty;an environmental problem near you;a way to save energy;a means of transport you like;a long car or bus ride;an invention that changed life;a change that would improve your town;'+
+'a meal you like to cook;a drink popular in your country;a conversation you enjoyed;a photo you took;a message that made you happy').split(';')
+].map(x=>`Describe ${x}. Say what or who it is, give some background, describe what happened or what you do, and explain why you chose it.`);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store=k=>JSON.parse(localStorage.getItem(k)||'null'),put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let ses=store('ses'),me=store('me'),timer,rec,stream,last;
-function page(h){clearInterval(timer);if(rec&&rec.state==='recording'){rec.onstop=null;rec.stop()}stream&&stream.getTracks().forEach(t=>t.stop());$('#app').innerHTML=h;scrollTo(0,0)}
-async function api(path,body,headers={},method){
- const r=await fetch(URL_+path,{method:method||(body?'POST':'GET'),headers:{apikey:KEY,'Content-Type':'application/json',...(ses&&{Authorization:'Bearer '+ses.access_token}),...headers},body:body&&JSON.stringify(body)});
+let ses=store('ses'),me=store('me'),timer,said='',card='',live=false;
+function page(h){clearInterval(timer);live=false;if(window.Native){Native.stop();Native.cancel()}$('#app').innerHTML=h;scrollTo(0,0)}
+async function api(path,body,headers={}){
+ const r=await fetch(URL_+path,{method:body?'POST':'GET',headers:{apikey:KEY,'Content-Type':'application/json',...(ses&&{Authorization:'Bearer '+ses.access_token}),...headers},body:body&&JSON.stringify(body)});
  const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw Error(j?.error_description||j?.error||j?.msg||j?.message||r.status);return j}
 async function auth(){
  if(ses&&ses.expires_at*1000>Date.now()+60000)return;
@@ -53,18 +55,28 @@ async function auth(){
  try{ses=old?await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:old.refresh_token}):await api('/auth/v1/signup',{data:{}})}catch(e){ses=old;throw e}
  put('ses',ses)}
 async function save(){put('me',me);try{await auth();await api('/rest/v1/jielts_users',{id:ses.user.id,name:me.name,data:me.data,updated_at:new Date().toISOString()},{Prefer:'resolution=merge-duplicates'})}catch(e){console.log(e)}}
-function log(n,s){me.data.history.unshift({d:new Date().toLocaleDateString(),n,s});me.data.history.length=Math.min(me.data.history.length,20);save()}
-function welcome(){page('<h1>Welcome to Jielts</h1><p>What is your name?</p><input id="n" maxlength="40"><button class="p" id="go">Continue</button><p id="e"></p>');
+function log(n,s,more){const d=me.data;d.total=(d.total??d.history.length)+1;d.history.unshift({d:new Date().toLocaleString(),n,s,...more});d.history.length=Math.min(d.history.length,20);save()}
+function welcome(){page('<h1>Partial</h1><p>Partial tests by an AI</p><p>What is your name?</p><input id="n" maxlength="40"><p>Your name, scores and speaking transcripts are saved and can be seen by the app owner.</p><button class="p" id="go">Continue</button><p id="e"></p>');
  $('#go').onclick=async()=>{const name=$('#n').value.trim();if(!name)return $('#e').textContent='Please type your name.';
   $('#go').disabled=true;try{await auth();me={name,data:{history:[]}};await save();home()}catch(e){$('#e').textContent=e.message;$('#go').disabled=false}}}
-function home(){page(`<h1>Hi ${esc(me.name)}</h1><button class="p" onclick="speaking()">Speaking with AI</button><h2>Recent</h2>`+(me.data.history.map(h=>`<div class="c">${esc(h.n)}<br><b>${esc(h.s)}</b> · ${esc(h.d)}</div>`).join('')||'<p>No tests yet.</p>'))}
-function speaking(){let card;do card=CARDS[Math.random()*CARDS.length|0];while(card===last);last=card;
- page(`<button onclick="home()">← Back</button><h1>Cue card</h1><div class="c">${card}</div><button id="next">Another topic</button><h2 id="clock"></h2><textarea id="notes" rows="5" style="width:100%;font:inherit" placeholder="Notes"></textarea><button class="p" id="mic">Start speaking now</button><p id="e">Your recording is sent to Google Gemini for feedback.</p>`);
- $('#next').onclick=speaking;
- let s=60,on=false;const tick=(label,end)=>{clearInterval(timer);$('#clock').textContent=label+s+'s';timer=setInterval(()=>{$('#clock').textContent=label+(--s)+'s';if(s<=0){clearInterval(timer);end()}},1000)};
- const start=async()=>{if(on)return;on=true;$('#next').hidden=true;clearInterval(timer);try{stream=await navigator.mediaDevices.getUserMedia({audio:true});const parts=[];rec=new MediaRecorder(stream,{audioBitsPerSecond:32000});rec.ondataavailable=e=>parts.push(e.data);rec.onstop=()=>grade(new Blob(parts,{type:'audio/webm'}),card);rec.start();s=120;tick('Speak: ',()=>rec.stop());$('#mic').textContent='Stop and get rating';$('#mic').onclick=()=>rec.stop()}catch(e){on=false;$('#next').hidden=false;$('#e').textContent='Microphone: '+e.message}};
- $('#mic').onclick=start;tick('Note time: ',start)}
-function grade(blob,card){const f=new FileReader();f.onload=async()=>{page('<h1>Rating…</h1>');const send=async()=>{try{await auth();const r=await api('/functions/v1/jielts-speaking',{audio:f.result.split(',')[1],mime:'audio/webm',topic:card});log('Speaking','Band '+r.band);
- page(`<h1>Practice band ${esc(r.band)}</h1>`+['fluency','vocabulary','grammar','pronunciation','transcript'].map(k=>`<div class="c"><b>${k}</b><br>${esc(r[k])}</div>`).join('')+`<div class="c"><b>Improve</b><br>${[].concat(r.improve||[]).map(esc).join('<br>')}</div><button class="p" onclick="home()">Done</button>`)}catch(e){page(`<p>${esc(e.message)}</p><button class="p" id="r">Try again</button><button onclick="home()">Home</button>`);$('#r').onclick=send}};send()};f.readAsDataURL(blob)}
+const detail=h=>`<details class="c"><summary>${esc(h.n)} · ${esc(h.s)}</summary>${esc(h.d)}`+(h.card?`<p><b>Card</b><br>${esc(h.card)}</p><p><b>You said</b><br>${esc(h.said)}</p>${h.fb||''}`:'')+'</details>';
+function home(){page(`<h1>Partial</h1><p>Partial tests by an AI · Hi ${esc(me.name)}</p><button class="p" id="talk" onclick="speaking()">🎤<br>Start talking</button>`+TESTS.map((t,i)=>`<button onclick="test(${i})">${t.n}</button>`).join('')+'<h2>History</h2>'+(me.data.history.map(detail).join('')||'<p>No tests yet.</p>'))}
+function test(i){const t=TESTS[i];page(`<button onclick="home()">← Back</button><h1>${t.n}</h1>`+(t.t==='listening'?'<button class="p" id="play">▶ Play audio</button>':`<div class="c">${t.text}</div>`)+t.q.map((q,k)=>`<div class="c">${k+1}. ${q[0]}`+(q[3]?`<select id="a${k}"><option value="">Choose…</option>${q[3].map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="a${k}" autocomplete="off" spellcheck="false">`)+'</div>').join('')+'<button class="p" id="done">Submit</button>');
+ if($('#play'))$('#play').onclick=()=>Native.speak(t.text);
+ $('#done').onclick=()=>{const res=t.q.map((q,k)=>{const a=$('#a'+k).value.trim();return{q,a,ok:q[1].toLowerCase().split('|').includes(a.toLowerCase())}});
+  const n=res.filter(r=>r.ok).length,score=`${n}/${res.length}`;log(t.n,score);
+  page(`<h1>${score} ${'★'.repeat(Math.round(n/res.length*5))}</h1>`+res.map(r=>`<div class="c ${r.ok?'ok':'no'}">${r.q[0]}<br>You: ${esc(r.a)||'(blank)'}<br>Answer: <b>${r.q[1].split('|')[0]}</b><br>${r.q[2]}</div>`).join('')+(t.t==='listening'?`<div class="c"><b>Transcript</b><br>${t.text.replace(/\n/g,'<br>')}</div>`:'')+'<button class="p" onclick="home()">Done</button>')}}
+function tick(s,label,end){clearInterval(timer);const show=()=>$('#clock').textContent=label+s+'s';show();timer=setInterval(()=>{s--;show();if(s<=0){clearInterval(timer);end()}},1000)}
+function speaking(){card=CARDS[Math.random()*CARDS.length|0];said='';page(`<button onclick="home()">← Back</button><h1>Cue card</h1><div class="c">${card}</div><h2 id="clock"></h2><textarea rows="5" style="width:100%;font:inherit" placeholder="Notes"></textarea><button class="p" id="talk">Talk now</button><div class="c" id="said"></div><p id="e">Your words are turned into text and sent to the AI (xKiro).</p>`);
+ $('#talk').onclick=talk;tick(60,'Note time: ',talk)}
+function talk(){if(live)return;live=true;clearInterval(timer);$('#clock').textContent='Starting…';const b=$('#talk');b.textContent='Stop';b.className='p live';b.onclick=stop;tick(120,'Speak: ',stop);Native.listen()}
+function stop(){clearInterval(timer);const b=$('#talk');b.disabled=true;b.textContent='Finishing…';Native.done()}
+function heard(t){if(!live)return;said+=t+' ';$('#said').textContent=said}
+function spoken(err){if(!live)return;if(!said.trim()){page(`<p>${esc(err||'I did not hear anything.')}</p><button class="p" onclick="speaking()">Try again</button><button onclick="home()">Home</button>`)}else grade()}
+async function grade(){page('<h1>Rating…</h1>');try{await auth();const r=await api('/functions/v1/jielts-speaking',{transcript:said,topic:card});
+ const fb=['fluency','vocabulary','grammar'].map(k=>`<p><b>${k}</b><br>${esc(r[k])}</p>`).join('')+`<p><b>Improve</b><br>${[].concat(r.improve||[]).map(esc).join('<br>')}</p>`;
+ log('Speaking','Band '+r.band,{card,said:said.slice(0,1200),fb:fb.slice(0,1200)});
+ page(`<h1>Practice band ${esc(r.band)}</h1><div class="c">${fb}</div><div class="c"><b>You said</b><br>${esc(said)}</div><button class="p" onclick="home()">Done</button>`)}
+ catch(e){page(`<p>${esc(e.message)}</p><button class="p" onclick="grade()">Try again</button><button onclick="home()">Home</button>`)}}
 me?home():welcome();
 </script>
