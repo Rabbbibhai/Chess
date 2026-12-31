@@ -1,37 +1,23 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-body{margin:0;padding:18px;font:20px/1.55 sans-serif;background:#f5f7fb;color:#152033}
-h1{font-size:34px;margin:6px 0}
-button,input,select{font:inherit;width:100%;box-sizing:border-box;padding:16px;margin:7px 0;border-radius:14px;border:1px solid #c5cde0;background:#fff;color:inherit}
-button.p{background:#1f4fd8;color:#fff;border:0;font-weight:700}
-#talk{display:block;width:230px;height:230px;border-radius:50%;margin:30px auto;font-size:30px;box-shadow:0 8px 24px #1f4fd866}
-#talk.live{background:#c5352b}
-.c{background:#fff;border-radius:16px;padding:16px;margin:12px 0}
-.ok{border-left:8px solid #178a4c}.no{border-left:8px solid #c5352b}
-summary{font-weight:700}
+:root{--r:#790B12;--c:#FFF0DC}
+body{margin:0;padding:24px 20px;font:19px/1.6 sans-serif;background:var(--c);color:#2b1416}
+h1{font:700 40px/1.2 serif;color:var(--r);margin:4px 0}
+h2{font:700 14px sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--r);margin:28px 0 8px;border-bottom:1px solid #790b1233;padding-bottom:8px}
+.sub{margin:0;opacity:.75}
+button,input,textarea{font:inherit;width:100%;box-sizing:border-box;padding:16px;margin:8px 0;border-radius:12px;border:1.5px solid var(--r);background:transparent;color:var(--r)}
+input,textarea{background:#fff8ee;color:#2b1416}
+button.p{background:var(--r);color:var(--c);font-weight:700;letter-spacing:.5px}
+#talk.big{display:block;width:220px;height:220px;border-radius:50%;margin:36px auto;font:700 26px serif;border:0;box-shadow:0 0 0 10px #790b121f,0 14px 30px #790b1255}
+.c{background:#fff8ee;border:1px solid #790b1226;border-radius:14px;padding:18px;margin:12px 0}
+summary{font-weight:700;color:var(--r)}
+#clock{text-align:center;font:700 30px serif;color:var(--r)}
 </style>
 <div id="app">Loading…</div>
 <script>
 const URL_='https://lnxybreoxrvbwlbepjsp.supabase.co',KEY='sb_publishable_gEvhnyF7pvb1X_Cbvk9rJg_jEfdnizk';
-// Original practice material. q = [question, answer, explanation, options?]
-const TF=['TRUE','FALSE','NOT GIVEN'];
-const TESTS=[
-{t:'listening',n:'Listening 1: Library membership',text:"Good morning, Riverside Library. How can I help?\nHello, I'd like to join, please.\nOf course. What is your surname?\nIt's Harlow. H, A, R, L, O, W.\nAnd your address?\nForty two Mill Street.\nStandard membership lets you borrow eight books for three weeks.\nIs there a fee?\nJoining is free, but reserving a book costs fifty pence.\nWhen are you open late?\nOn Thursdays we close at eight in the evening.\nPlease bring a utility bill as proof of address.",q:[
-['Surname:','harlow','It was spelled H-A-R-L-O-W.'],
-['House number on Mill Street:','42','"Forty two Mill Street".'],
-['Maximum number of books:','8|eight','"Borrow eight books".'],
-['Reserving a book costs (pence):','50|fifty','Joining is free; reserving is fifty pence.'],
-['Late opening day:','thursday|thursdays','"On Thursdays we close at eight".'],
-['Proof of address needed:','utility bill|a utility bill','"Bring a utility bill".']]},
-{t:'reading',n:'Reading 1: Rooftop gardens',text:'Cities are increasingly planting gardens on flat roofs. A layer of soil and plants slows rainwater, so drains are less likely to overflow during storms. It also shields the roof from direct sunlight, which can lower the cost of cooling the top floor in summer. Installation is expensive, however, and older buildings may need extra support to carry the weight of wet soil. Designers often choose sedum, a low plant that survives drought and needs little care. Some councils now offer grants to owners, although uptake has been slower than expected.',q:[
-['Rooftop gardens can reduce flooding from drains.','TRUE','Plants slow rainwater, so drains overflow less.',TF],
-['They always reduce winter heating bills.','NOT GIVEN','Only summer cooling is mentioned.',TF],
-['Installing them is cheap.','FALSE','"Installation is expensive".',TF],
-['Plant often chosen (one word):','sedum','It survives drought and needs little care.'],
-['Older buildings may need extra ___ (one word):','support','To carry the weight of wet soil.'],
-['Some councils offer ___ to owners (one word):','grants','Uptake has been slow despite grants.']]}];
-const CARDS=['a skill you would like to learn','a place where you like to relax','a person who helped you','a journey you remember well','a useful app',
-...('a teacher who influenced you;a close friend;a family member you admire;an interesting neighbour;an older person you respect;a child you know;a successful person you know;a creative person;a famous person you would like to meet;a person who makes you laugh;'+
+const CARDS=('a skill you would like to learn;a place where you like to relax;a person who helped you;a journey you remember well;a useful app;'+
+'a teacher who influenced you;a close friend;a family member you admire;an interesting neighbour;an older person you respect;a child you know;a successful person you know;a creative person;a famous person you would like to meet;a person who makes you laugh;'+
 'your hometown;a city you would like to visit;a quiet place;a crowded place you visited;a park or garden you like;a library you know;a favourite shop;a restaurant you enjoyed;a historic building;your ideal home;'+
 'a memorable holiday;a happy childhood memory;a day you got up early;a time you were late;a time you helped someone;a time you received good news;a mistake you learned from;a difficult decision you made;a goal you achieved;a time you felt proud;'+
 'a time you were surprised;a time you got lost;a time you waited a long time;a time you worked in a team;a time you gave advice;a time you complained about something;a time you lost something;a time you tried a new food;a time you spoke in public;a time the weather changed your plans;'+
@@ -40,12 +26,12 @@ const CARDS=['a skill you would like to learn','a place where you like to relax'
 'a sport you enjoy watching;a game you played as a child;a hobby you would recommend;an outdoor activity you like;a way you keep healthy;something you do in your free time;a festival in your country;a wedding you attended;a party you enjoyed;a tradition in your family;'+
 'your dream job;a job that helps society;a subject you enjoyed at school;a course you want to take;a language you want to learn;a rule at school or work;a project you completed;a plan for the future;a habit you want to change;a piece of advice you were given;'+
 'an animal you find interesting;a pet you know;a season you like;a natural place of great beauty;an environmental problem near you;a way to save energy;a means of transport you like;a long car or bus ride;an invention that changed life;a change that would improve your town;'+
-'a meal you like to cook;a drink popular in your country;a conversation you enjoyed;a photo you took;a message that made you happy').split(';')
-].map(x=>`Describe ${x}. Say what or who it is, give some background, describe what happened or what you do, and explain why you chose it.`);
+'a meal you like to cook;a drink popular in your country;a conversation you enjoyed;a photo you took;a message that made you happy;a morning routine you like;a time you learned something online;a museum or exhibition you visited;a time you made a new friend;a challenge you would like to try').split(';')
+.map(x=>`Describe ${x}. Say what or who it is, give some background, describe what happened or what you do, and explain why you chose it.`);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store=k=>JSON.parse(localStorage.getItem(k)||'null'),put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let ses=store('ses'),me=store('me'),timer,said='',card='',live=false;
-function page(h){clearInterval(timer);live=false;if(window.Native){Native.stop();Native.cancel()}$('#app').innerHTML=h;scrollTo(0,0)}
+function page(h){clearInterval(timer);live=false;window.Native&&Native.cancel();$('#app').innerHTML=h;scrollTo(0,0)}
 async function api(path,body,headers={}){
  const r=await fetch(URL_+path,{method:body?'POST':'GET',headers:{apikey:KEY,'Content-Type':'application/json',...(ses&&{Authorization:'Bearer '+ses.access_token}),...headers},body:body&&JSON.stringify(body)});
  const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw Error(j?.error_description||j?.error||j?.msg||j?.message||r.status);return j}
@@ -55,28 +41,23 @@ async function auth(){
  try{ses=old?await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:old.refresh_token}):await api('/auth/v1/signup',{data:{}})}catch(e){ses=old;throw e}
  put('ses',ses)}
 async function save(){put('me',me);try{await auth();await api('/rest/v1/jielts_users',{id:ses.user.id,name:me.name,data:me.data,updated_at:new Date().toISOString()},{Prefer:'resolution=merge-duplicates'})}catch(e){console.log(e)}}
-function log(n,s,more){const d=me.data;d.total=(d.total??d.history.length)+1;d.history.unshift({d:new Date().toLocaleString(),n,s,...more});d.history.length=Math.min(d.history.length,20);save()}
-function welcome(){page('<h1>Partial</h1><p>Partial tests by an AI</p><p>What is your name?</p><input id="n" maxlength="40"><p>Your name, scores and speaking transcripts are saved and can be seen by the app owner.</p><button class="p" id="go">Continue</button><p id="e"></p>');
+function log(s,more){const d=me.data;d.total=(d.total??d.history.length)+1;d.history.unshift({d:new Date().toLocaleString(),n:'Speaking',s,...more});d.history.length=Math.min(d.history.length,20);save()}
+function welcome(){page('<h1>Partial</h1><p class="sub">Partial tests by an AI</p><h2>Your name</h2><input id="n" maxlength="40"><button class="p" id="go">Continue</button><p id="e"></p><details class="sub"><summary>Privacy</summary>Your name and results are stored online for the app owner. Speech is turned into text and processed by an AI service.</details>');
  $('#go').onclick=async()=>{const name=$('#n').value.trim();if(!name)return $('#e').textContent='Please type your name.';
   $('#go').disabled=true;try{await auth();me={name,data:{history:[]}};await save();home()}catch(e){$('#e').textContent=e.message;$('#go').disabled=false}}}
-const detail=h=>`<details class="c"><summary>${esc(h.n)} · ${esc(h.s)}</summary>${esc(h.d)}`+(h.card?`<p><b>Card</b><br>${esc(h.card)}</p><p><b>You said</b><br>${esc(h.said)}</p>${h.fb||''}`:'')+'</details>';
-function home(){page(`<h1>Partial</h1><p>Partial tests by an AI · Hi ${esc(me.name)}</p><button class="p" id="talk" onclick="speaking()">🎤<br>Start talking</button>`+TESTS.map((t,i)=>`<button onclick="test(${i})">${t.n}</button>`).join('')+'<h2>History</h2>'+(me.data.history.map(detail).join('')||'<p>No tests yet.</p>'))}
-function test(i){const t=TESTS[i];page(`<button onclick="home()">← Back</button><h1>${t.n}</h1>`+(t.t==='listening'?'<button class="p" id="play">▶ Play audio</button>':`<div class="c">${t.text}</div>`)+t.q.map((q,k)=>`<div class="c">${k+1}. ${q[0]}`+(q[3]?`<select id="a${k}"><option value="">Choose…</option>${q[3].map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="a${k}" autocomplete="off" spellcheck="false">`)+'</div>').join('')+'<button class="p" id="done">Submit</button>');
- if($('#play'))$('#play').onclick=()=>Native.speak(t.text);
- $('#done').onclick=()=>{const res=t.q.map((q,k)=>{const a=$('#a'+k).value.trim();return{q,a,ok:q[1].toLowerCase().split('|').includes(a.toLowerCase())}});
-  const n=res.filter(r=>r.ok).length,score=`${n}/${res.length}`;log(t.n,score);
-  page(`<h1>${score} ${'★'.repeat(Math.round(n/res.length*5))}</h1>`+res.map(r=>`<div class="c ${r.ok?'ok':'no'}">${r.q[0]}<br>You: ${esc(r.a)||'(blank)'}<br>Answer: <b>${r.q[1].split('|')[0]}</b><br>${r.q[2]}</div>`).join('')+(t.t==='listening'?`<div class="c"><b>Transcript</b><br>${t.text.replace(/\n/g,'<br>')}</div>`:'')+'<button class="p" onclick="home()">Done</button>')}}
-function tick(s,label,end){clearInterval(timer);const show=()=>$('#clock').textContent=label+s+'s';show();timer=setInterval(()=>{s--;show();if(s<=0){clearInterval(timer);end()}},1000)}
-function speaking(){card=CARDS[Math.random()*CARDS.length|0];said='';page(`<button onclick="home()">← Back</button><h1>Cue card</h1><div class="c">${card}</div><h2 id="clock"></h2><textarea rows="5" style="width:100%;font:inherit" placeholder="Notes"></textarea><button class="p" id="talk">Talk now</button><div class="c" id="said"></div><p id="e">Your words are turned into text and sent to the AI (xKiro).</p>`);
- $('#talk').onclick=talk;tick(60,'Note time: ',talk)}
-function talk(){if(live)return;live=true;clearInterval(timer);$('#clock').textContent='Starting…';const b=$('#talk');b.textContent='Stop';b.className='p live';b.onclick=stop;tick(120,'Speak: ',stop);Native.listen()}
+const detail=h=>`<details class="c"><summary>${esc(h.s)}</summary>${esc(h.d)}<p><b>Card</b><br>${esc(h.card)}</p><p><b>You said</b><br>${esc(h.said)}</p>${h.fb||''}</details>`;
+function home(){page(`<h1>Partial</h1><p class="sub">Partial tests by an AI</p><p>Welcome, <b>${esc(me.name)}</b></p><button class="p big" id="talk" onclick="speaking()">Start<br>talking</button><h2>History</h2>`+(me.data.history.filter(h=>h.card).map(detail).join('')||'<p class="sub">No tests yet.</p>'))}
+function tick(s,label,end){clearInterval(timer);const show=()=>$('#clock').textContent=label+' '+s+'s';show();timer=setInterval(()=>{s--;show();if(s<=0){clearInterval(timer);end()}},1000)}
+function speaking(){card=CARDS[Math.random()*CARDS.length|0];said='';page(`<button onclick="home()">Back</button><h2>Cue card</h2><div class="c">${card}</div><div id="clock"></div><textarea rows="5" placeholder="Your notes"></textarea><button class="p" id="talk">Talk now</button><div class="c" id="said">Your words will appear here.</div>`);
+ $('#talk').onclick=talk;tick(60,'Preparation',talk)}
+function talk(){if(live)return;live=true;clearInterval(timer);$('#clock').textContent='Starting…';const b=$('#talk');b.textContent='Stop';b.onclick=stop;tick(120,'Speaking',stop);Native.listen()}
 function stop(){clearInterval(timer);const b=$('#talk');b.disabled=true;b.textContent='Finishing…';Native.done()}
 function heard(t){if(!live)return;said+=t+' ';$('#said').textContent=said}
-function spoken(err){if(!live)return;if(!said.trim()){page(`<p>${esc(err||'I did not hear anything.')}</p><button class="p" onclick="speaking()">Try again</button><button onclick="home()">Home</button>`)}else grade()}
+function spoken(err){if(!live)return;if(!said.trim())page(`<p>${esc(err||'I did not hear anything.')}</p><button class="p" onclick="speaking()">Try again</button><button onclick="home()">Home</button>`);else grade()}
 async function grade(){page('<h1>Rating…</h1>');try{await auth();const r=await api('/functions/v1/jielts-speaking',{transcript:said,topic:card});
- const fb=['fluency','vocabulary','grammar'].map(k=>`<p><b>${k}</b><br>${esc(r[k])}</p>`).join('')+`<p><b>Improve</b><br>${[].concat(r.improve||[]).map(esc).join('<br>')}</p>`;
- log('Speaking','Band '+r.band,{card,said:said.slice(0,1200),fb:fb.slice(0,1200)});
- page(`<h1>Practice band ${esc(r.band)}</h1><div class="c">${fb}</div><div class="c"><b>You said</b><br>${esc(said)}</div><button class="p" onclick="home()">Done</button>`)}
+ const fb=['fluency','vocabulary','grammar'].map(k=>`<p><b>${k[0].toUpperCase()+k.slice(1)}</b><br>${esc(r[k])}</p>`).join('')+`<p><b>How to improve</b><br>${[].concat(r.improve||[]).map(esc).join('<br>')}</p>`;
+ log('Band '+r.band,{card,said:said.slice(0,1200),fb:fb.slice(0,1200)});
+ page(`<h2>Practice band</h2><h1>${esc(r.band)}</h1><div class="c">${fb}</div><div class="c"><b>You said</b><br>${esc(said)}</div><button class="p" onclick="home()">Done</button>`)}
  catch(e){page(`<p>${esc(e.message)}</p><button class="p" onclick="grade()">Try again</button><button onclick="home()">Home</button>`)}}
 me?home():welcome();
 </script>
