@@ -28,10 +28,26 @@ const CARDS=('a skill you would like to learn;a place where you like to relax;a 
 'an animal you find interesting;a pet you know;a season you like;a natural place of great beauty;an environmental problem near you;a way to save energy;a means of transport you like;a long car or bus ride;an invention that changed life;a change that would improve your town;'+
 'a meal you like to cook;a drink popular in your country;a conversation you enjoyed;a photo you took;a message that made you happy;a morning routine you like;a time you learned something online;a museum or exhibition you visited;a time you made a new friend;a challenge you would like to try').split(';')
 .map(x=>`Describe ${x}. Say what or who it is, give some background, describe what happened or what you do, and explain why you chose it.`);
+const TERMS=[
+['Using Partial','Partial is a free practice app for English speaking. It is not official IELTS and is not linked to the owners of the IELTS test.'],
+['Scores','Bands and feedback come from an AI. They can be wrong, do not judge pronunciation, and do not predict your real result.'],
+['Your data','Your name, test count and bands are stored online (Supabase) and can be seen by the app owner. Transcripts, feedback and history are kept on your phone.'],
+['Your voice','Your phone\'s speech service, which may be run by Google or your phone maker, turns speech into text. The text and cue card are sent to an AI service (xKiro and its model providers), who may keep or use them under their own rules.'],
+['Be careful','Do not say passwords, addresses, ID numbers or other private information.'],
+['Fair use','Do not misuse, overload or try to break the service.'],
+['No guarantee','The app is provided as it is. It may change, stop working or lose data.'],
+['Your choice','You can delete your data from the Terms page at any time, or contact the person who shared this app with you.']];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store=k=>JSON.parse(localStorage.getItem(k)||'null'),put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let ses=store('ses'),me=store('me'),timer,said='',card='',live=false;
 function page(h){clearInterval(timer);live=false;window.Native&&Native.cancel();$('#app').innerHTML=h;scrollTo(0,0)}
+const termsText=()=>'<h1>Terms and Conditions</h1>'+TERMS.map(([a,b])=>`<h2>${a}</h2><p>${b}</p>`).join('');
+function consent(){page(termsText()+'<button class="p" id="yes">Agree</button><button id="no">Disagree</button>');
+ $('#yes').onclick=()=>{put('terms1',true);start()};
+ $('#no').onclick=()=>{page('<h1>Partial</h1><p>You need to agree to the terms to use this app.</p><button class="p" onclick="consent()">Read the terms again</button>')}}
+function terms(){page('<button onclick="home()">Back</button>'+termsText()+'<button id="del">Delete my data</button><p id="e"></p>');
+ let sure=false;$('#del').onclick=async()=>{if(!sure){sure=true;$('#del').textContent='Tap again to delete everything';return}
+  try{await auth();const r=await fetch(URL_+'/rest/v1/jielts_users?id=eq.'+ses.user.id,{method:'DELETE',headers:{apikey:KEY,Authorization:'Bearer '+ses.access_token}});if(!r.ok)throw Error('Could not delete. Try again.');localStorage.clear();ses=me=null;consent()}catch(e){$('#e').textContent=e.message}}}
 async function api(path,body,headers={}){
  const r=await fetch(URL_+path,{method:body?'POST':'GET',headers:{apikey:KEY,'Content-Type':'application/json',...(ses&&{Authorization:'Bearer '+ses.access_token}),...headers},body:body&&JSON.stringify(body)});
  const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw Error(j?.error_description||j?.error||j?.msg||j?.message||r.status);return j}
@@ -47,7 +63,7 @@ function welcome(){page('<h1>Partial</h1><p class="sub">Partial tests by an AI</
  $('#go').onclick=async()=>{const name=$('#n').value.trim();if(!name)return $('#e').textContent='Please type your name.';
   $('#go').disabled=true;try{await auth();me={name,data:{history:[]}};await save();home()}catch(e){$('#e').textContent=e.message;$('#go').disabled=false}}}
 const detail=h=>`<details class="c"><summary>${esc(h.s)}</summary>${esc(h.d)}<p><b>Card</b><br>${esc(h.card)}</p><p><b>You said</b><br>${esc(h.said)}</p>${h.fb||''}</details>`;
-function home(){page(`<h1>Partial</h1><p class="sub">Partial tests by an AI</p><p>Welcome, <b>${esc(me.name)}</b></p><button class="p big" id="talk" onclick="speaking()">Start<br>talking</button><h2>History</h2>`+(me.data.history.filter(h=>h.card).map(detail).join('')||'<p class="sub">No tests yet.</p>'))}
+function home(){page(`<h1>Partial</h1><p class="sub">Partial tests by an AI</p><p>Welcome, <b>${esc(me.name)}</b></p><button class="p big" id="talk" onclick="speaking()">Start<br>talking</button><h2>History</h2>`+(me.data.history.filter(h=>h.card).map(detail).join('')||'<p class="sub">No tests yet.</p>')+'<button onclick="terms()">Terms and Conditions</button>')}
 function tick(s,label,end){clearInterval(timer);const show=()=>$('#clock').textContent=label+' '+s+'s';show();timer=setInterval(()=>{s--;show();if(s<=0){clearInterval(timer);end()}},1000)}
 function speaking(){card=CARDS[Math.random()*CARDS.length|0];said='';page(`<button onclick="home()">Back</button><h2>Cue card</h2><div class="c">${card}</div><div id="clock"></div><textarea rows="5" placeholder="Your notes"></textarea><button class="p" id="talk">Talk now</button><div class="c" id="said">Your words will appear here.</div>`);
  $('#talk').onclick=talk;tick(60,'Preparation',talk)}
@@ -60,5 +76,6 @@ async function grade(){page('<h1>Rating…</h1>');try{await auth();const r=await
  log('Band '+r.band,{card,said:said.slice(0,1200),fb:fb.slice(0,1200)});
  page(`<h2>Practice band</h2><h1>${esc(r.band)}</h1><div class="c">${fb}</div><div class="c"><b>You said</b><br>${esc(said)}</div><button class="p" onclick="home()">Done</button>`)}
  catch(e){page(`<p>${esc(e.message)}</p><button class="p" onclick="grade()">Try again</button><button onclick="home()">Home</button>`)}}
-me?home():welcome();
+function start(){me?home():welcome()}
+store('terms1')?start():consent();
 </script>
