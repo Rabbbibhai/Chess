@@ -133,9 +133,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 .prompt{text-align:center;padding:4px 0 12px;min-height:128px}
 .speak{width:68px;height:68px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-text);cursor:pointer;box-shadow:0 6px 16px rgba(198,97,63,.28);transition:transform .1s;display:inline-grid;place-items:center}
 .speak:active{transform:scale(.95)}
-.speak:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
-.plays{color:var(--muted);font-size:.8rem;margin-top:8px;min-height:1.2em}
-.pattern{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.1rem;letter-spacing:.12em;margin-top:10px;word-break:break-word;color:var(--muted)}
+.pattern{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.1rem;letter-spacing:.12em;margin-top:14px;word-break:break-word;color:var(--muted)}
 .pattern.filled{font-family:var(--serif);font-size:1.7rem;font-weight:600;letter-spacing:0;color:var(--text)}
 .showword{font-family:var(--serif);font-size:2rem;font-weight:600;margin:14px 0 6px;letter-spacing:0;word-break:break-word}
 .dots{display:flex;justify-content:center;gap:10px;margin-top:10px}
@@ -205,7 +203,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 <section id="setup" class="card">
   <label class="t">1 · Choose a mode</label>
   <div class="modes" id="modes">
-    <button class="mode" data-mode="bee" aria-pressed="true"><b>Spelling bee</b><span>Sudden death: hear the word (3 times at most), spell it, and one mistake ends the round</span></button>
+    <button class="mode" data-mode="bee" aria-pressed="true"><b>Spelling bee</b><span>Sudden death: hear the word as often as you like, spell it, and one mistake ends the round</span></button>
     <button class="mode" data-mode="listen" aria-pressed="false"><b>Listen &amp; spell</b><span>Hear the word, then type it. Two tries per word</span></button>
     <button class="mode" data-mode="look" aria-pressed="false"><b>Look, cover, write</b><span>Memorise the word, then write it from memory</span></button>
   </div>
@@ -343,7 +341,6 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
   <div class="prompt">
     <div id="listenBox">
       <button class="speak" id="speak" aria-label="Hear the word"><svg class="ic" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
-      <div class="plays" id="plays"></div>
     </div>
     <div id="lookBox" class="hidden"><div class="showword" id="showword"></div><div style="color:var(--muted)" id="lookTimer"></div></div>
     <div class="dots hidden" id="dots" aria-hidden="true"></div>
@@ -413,11 +410,10 @@ RANGES.forEach(([label, letters]) => { GROUPS[label] = [...letters].flatMap(l =>
 const ALL = Object.values(GROUPS).flat();
 
 const REPS = 5;
-const BEE_PLAYS = 3;
 const $ = id => document.getElementById(id);
 let mode = "bee", selected = new Set(Object.keys(GROUPS));
 let queue = [], idx = 0, correct = 0, missed = [], attempts = 0, hintLevel = 0, current = "", locked = false, lookTimeout = null;
-let typed = "", inputEnabled = false, plays = 0, beeOver = false;
+let typed = "", inputEnabled = false, beeOver = false;
 let drilling = false, reps = 0, drillSel = new Set(Object.keys(GROUPS)), spellSel = new Set(Object.keys(GROUPS));
 
 // ---------- theme ----------
@@ -990,15 +986,9 @@ function renderDots(){
   d.innerHTML = "";
   for (let i = 0; i < REPS; i++) { const s = document.createElement("span"); if (i < reps) s.className = "on"; d.appendChild(s); }
 }
-function updatePlays(){
-  const bee = !drilling && mode === "bee";
-  const left = BEE_PLAYS - plays;
-  $("plays").textContent = bee ? (left > 0 ? "Hear it again: " + left + " left" : "No replays left") : "";
-  $("speak").disabled = bee && left <= 0;
-}
 function loadWord(){
   clearTimeout(lookTimeout);
-  current = queue[idx]; attempts = 0; hintLevel = 0; locked = false; reps = 0; plays = 0; beeOver = false;
+  current = queue[idx]; attempts = 0; hintLevel = 0; locked = false; reps = 0; beeOver = false;
   prefetch(queue.slice(idx, idx + 4));
   $("count").textContent = "Word " + (idx + 1) + " of " + queue.length;
   $("score").textContent = (mode === "bee" && !drilling ? "Streak " : "✓ ") + correct;
@@ -1016,7 +1006,6 @@ function loadWord(){
     $("dots").classList.remove("hidden"); renderDots();
     $("pattern").textContent = "";
     $("hintBtn").classList.add("hidden");
-    $("plays").textContent = ""; $("speak").disabled = false;
     $("quit").textContent = "End drill & see score";
     return;
   }
@@ -1027,8 +1016,6 @@ function loadWord(){
   $("listenBox").classList.toggle("hidden", mode === "look");
   $("lookBox").classList.toggle("hidden", mode !== "look");
   $("pattern").textContent = pattern(current, 0);
-  if (mode === "bee") plays = 1;
-  updatePlays();
   if (mode === "listen" || mode === "bee") setTimeout(() => speak(current), 150);
   if (mode === "look") runLook();
 }
@@ -1181,10 +1168,7 @@ $("pickClear").onclick = () => { picked = new Set(); saveMine(); renderMineList(
 $("pickGo").onclick = () => { if (picked.size) begin([...picked]); };
 $("check").onclick = check;
 $("hintBtn").onclick = hint;
-$("speak").onclick = () => {
-  if (!drilling && mode === "bee") { if (plays >= BEE_PLAYS) return; plays++; updatePlays(); }
-  speak(current);
-};
+$("speak").onclick = () => speak(current);
 $("exit").onclick = leave;
 $("quit").onclick = () => { clearTimeout(lookTimeout); stopAudio(); if (hasTTS) speechSynthesis.cancel(); finish(); };
 $("again").onclick = () => begin(missed.slice());
